@@ -230,10 +230,15 @@ function SingleNavItem({ item, collapsed, onNavigate }: SingleNavItemProps) {
 
 interface SidebarProps {
   onSignOut?: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export function Sidebar({ onSignOut }: SidebarProps) {
-  const [collapsed, setCollapsed] = useState(false);
+export function Sidebar({ onSignOut, collapsed: controlledCollapsed, onToggleCollapse }: SidebarProps) {
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
+  const toggleCollapsed = onToggleCollapse || (() => setInternalCollapsed(!internalCollapsed));
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const { activeOrg } = useAuth();
   const { settings } = useClinicSettings();
@@ -246,7 +251,7 @@ export function Sidebar({ onSignOut }: SidebarProps) {
       <Button
         variant="ghost"
         size="icon"
-        className="fixed top-4 left-4 z-50 lg:hidden"
+        className="fixed top-3 left-3 z-50 lg:hidden h-9 w-9 bg-background/80 backdrop-blur-sm border shadow-sm"
         onClick={() => setMobileOpen(true)}
       >
         <Menu className="h-5 w-5" />
@@ -263,12 +268,12 @@ export function Sidebar({ onSignOut }: SidebarProps) {
       {/* Sidebar */}
       <aside className={cn(
         "fixed top-0 left-0 z-50 h-screen bg-sidebar border-r border-sidebar-border transition-all duration-300 ease-in-out flex flex-col",
-        collapsed ? "w-[72px]" : "w-64",
+        isCollapsed ? "w-[72px]" : "w-64",
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       )}>
         {/* Header */}
         <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
-          {!collapsed && (
+          {!isCollapsed && (
             <div className="flex items-center gap-2">
               <img
                 src={settings?.logo_url || "/logo.png"}
@@ -299,14 +304,14 @@ export function Sidebar({ onSignOut }: SidebarProps) {
             variant="ghost"
             size="icon"
             className="hidden lg:flex"
-            onClick={() => setCollapsed(!collapsed)}
+            onClick={toggleCollapsed}
           >
-            <ChevronLeft className={cn("h-4 w-4 transition-transform", collapsed && "rotate-180")} />
+            <ChevronLeft className={cn("h-4 w-4 transition-transform", isCollapsed && "rotate-180")} />
           </Button>
         </div>
 
         {/* Org Switcher */}
-        {!collapsed && activeOrg && (
+        {!isCollapsed && activeOrg && (
           <div className="px-2 py-2 border-b border-sidebar-border">
             <OrgSwitcher />
           </div>
@@ -320,14 +325,14 @@ export function Sidebar({ onSignOut }: SidebarProps) {
                 <SingleNavItem
                   key={entry.item.to}
                   item={entry.item}
-                  collapsed={collapsed}
+                  collapsed={isCollapsed}
                   onNavigate={handleNavigate}
                 />
               ) : (
                 <CollapsibleGroup
                   key={`group-${idx}`}
                   group={entry.group}
-                  collapsed={collapsed}
+                  collapsed={isCollapsed}
                   onNavigate={handleNavigate}
                 />
               )
@@ -341,12 +346,12 @@ export function Sidebar({ onSignOut }: SidebarProps) {
             variant="ghost"
             className={cn(
               "w-full justify-start gap-3 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-              collapsed && "justify-center px-2"
+              isCollapsed && "justify-center px-2"
             )}
             onClick={onSignOut}
           >
             <LogOut className="h-5 w-5" />
-            {!collapsed && <span>Sign Out</span>}
+            {!isCollapsed && <span>Sign Out</span>}
           </Button>
         </div>
       </aside>

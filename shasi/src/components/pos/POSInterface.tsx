@@ -88,6 +88,7 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
   const [discountType, setDiscountType] = useState<"fixed" | "percentage">("fixed");
   const [showPrintPrompt, setShowPrintPrompt] = useState(false);
   const [completedTransaction, setCompletedTransaction] = useState<TransactionWithRelations | null>(null);
+  const [mobileTab, setMobileTab] = useState<"catalog" | "cart">("catalog");
   const [sendWhatsApp, setSendWhatsApp] = useState(false);
 
   // Consumable selection dialog state.
@@ -504,55 +505,92 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
   };
 
   return (
-    <div className="relative grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-180px)]">
-      {/* Loading overlay when pre-filling cart from walk-in draft */}
-      {draftLoading && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm rounded-lg">
-          <div className="flex flex-col items-center gap-3">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
-            <p className="text-sm font-medium text-muted-foreground">
-              Memuat data transaksi...
-            </p>
-          </div>
-        </div>
-      )}
-      {/* Left: Item Selection */}
-      <div className="lg:col-span-2 space-y-4">
-        {/* Search and Tabs */}
-        <Card className="shadow-clinic">
-          <CardContent className="p-4">
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search services or products..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant={activeTab === "services" ? "default" : "outline"}
-                  onClick={() => setActiveTab("services")}
-                >
-                  Services
-                </Button>
-                <Button
-                  variant={activeTab === "products" ? "default" : "outline"}
-                  onClick={() => setActiveTab("products")}
-                >
-                  Products
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+    <div className="relative flex flex-col gap-3 min-h-[calc(100vh-140px)]">
+      {/* Mobile Tab Switcher (Visible only on < md screens) */}
+      <div className="flex md:hidden gap-2 shrink-0">
+        <Button
+          type="button"
+          variant={mobileTab === "catalog" ? "default" : "outline"}
+          size="sm"
+          className="flex-1 text-xs h-9"
+          onClick={() => setMobileTab("catalog")}
+        >
+          Katalog ({activeTab === "services" ? filteredServices.length : filteredProducts.length})
+        </Button>
+        <Button
+          type="button"
+          variant={mobileTab === "cart" ? "default" : "outline"}
+          size="sm"
+          className="flex-1 text-xs h-9 relative"
+          onClick={() => setMobileTab("cart")}
+        >
+          <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
+          Keranjang
+          {cart.length > 0 && (
+            <Badge className="ml-1.5 px-1.5 py-0 text-[10px] h-4 bg-primary text-primary-foreground">
+              {cart.length}
+            </Badge>
+          )}
+        </Button>
+      </div>
 
-        {/* Items Grid */}
-        <Card className="shadow-clinic flex-1 overflow-hidden">
-          <CardContent className="p-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[calc(100vh-380px)] overflow-y-auto">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 flex-1 items-start">
+        {/* Loading overlay when pre-filling cart from walk-in draft */}
+        {draftLoading && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm rounded-lg">
+            <div className="flex flex-col items-center gap-3">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
+              <p className="text-sm font-medium text-muted-foreground">
+                Memuat data transaksi...
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Left: Item Selection */}
+        <div className={cn(
+          "space-y-3 md:col-span-7 lg:col-span-8 flex flex-col h-full",
+          mobileTab === "cart" ? "hidden md:flex" : "flex"
+        )}>
+          {/* Search and Tabs */}
+          <Card className="shadow-clinic shrink-0">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search services or products..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9 h-9 text-xs sm:text-sm"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant={activeTab === "services" ? "default" : "outline"}
+                    size="sm"
+                    className="h-9 px-3 text-xs"
+                    onClick={() => setActiveTab("services")}
+                  >
+                    Services
+                  </Button>
+                  <Button
+                    variant={activeTab === "products" ? "default" : "outline"}
+                    size="sm"
+                    className="h-9 px-3 text-xs"
+                    onClick={() => setActiveTab("products")}
+                  >
+                    Products
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Items Grid */}
+          <Card className="shadow-clinic flex-1 overflow-hidden">
+            <CardContent className="p-3 sm:p-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 max-h-[calc(100vh-270px)] md:max-h-[calc(100vh-230px)] overflow-y-auto pr-1">
               {activeTab === "services"
                 ? filteredServices.map((service) => (
                     <button
@@ -611,14 +649,24 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
       </div>
 
       {/* Right: Cart */}
-      <Card className="shadow-clinic flex flex-col">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <ShoppingCart className="h-5 w-5" />
-            Cart
+      <Card className={cn(
+        "shadow-clinic flex flex-col md:col-span-5 lg:col-span-4 h-fit md:sticky md:top-3",
+        mobileTab === "catalog" ? "hidden md:flex" : "flex"
+      )}>
+        <CardHeader className="py-3 px-4 border-b">
+          <CardTitle className="flex items-center justify-between text-base">
+            <div className="flex items-center gap-2">
+              <ShoppingCart className="h-4 w-4" />
+              <span>Keranjang</span>
+            </div>
+            {cart.length > 0 && (
+              <Badge variant="secondary" className="text-xs">
+                {cart.length} item
+              </Badge>
+            )}
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 flex flex-col">
+        <CardContent className="flex-1 flex flex-col p-3 sm:p-4">
           {/* Patient Selection — searchable combobox */}
           <div className="mb-4">
             <label className="text-sm font-medium mb-2 block">Patient</label>
@@ -692,7 +740,7 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
           <Separator className="my-2" />
 
           {/* Cart Items */}
-          <div className="flex-1 overflow-y-auto space-y-3 py-2">
+          <div className="flex-1 overflow-y-auto space-y-2.5 py-1.5 pr-1 max-h-[300px] md:max-h-[calc(100vh-480px)] min-h-[120px]">
             {cart.length === 0 ? (
               <div className="text-center text-muted-foreground py-8">
                 Cart is empty
@@ -963,6 +1011,7 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
           </Button>
         </CardContent>
       </Card>
+      </div>
 
       <AlertDialog open={showPrintPrompt} onOpenChange={setShowPrintPrompt}>
         <AlertDialogContent>
