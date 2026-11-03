@@ -210,6 +210,8 @@ Landing page mendukung dua bentuk URL:
 /<organization-slug> → landing page tenant tertentu, contoh: /klinik-cantik
 ```
 
+Subdomain `dashboard.shasi-beauty.com` digunakan untuk portal internal/admin (login, dashboard, POS, antrian, dsb). Request root (`/`) pada subdomain ini langsung diarahkan ke `/dashboard` (jika sudah login) atau `/admin/login` (jika belum login). Sedangkan akses ke route admin dari domain publik (`shasi-beauty.com`) dialihkan ke domain dashboard.
+
 `useCmsData` dan `usePublicClinicInfo` membaca `orgSlug` melalui React Router lalu meneruskannya sebagai parameter `org` ke endpoint publik. Query key juga mencakup slug agar cache tenant tidak tertukar.
 
 Route aplikasi yang statis seperti `/dashboard`, `/cms`, `/products`, dan `/admin/login` tetap memiliki prioritas lebih tinggi daripada route dynamic `/:orgSlug`.

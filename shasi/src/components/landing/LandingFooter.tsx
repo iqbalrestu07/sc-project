@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { Phone, MapPin, Clock, Instagram, Facebook } from "lucide-react";
 import { usePublicClinicInfo } from "@/hooks/usePublicClinicInfo";
 import { useCmsContact } from "@/hooks/useCmsData";
@@ -227,25 +226,10 @@ export function LandingFooter() {
         />
 
         {/* Bottom bar */}
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="flex flex-col sm:flex-row justify-center items-center gap-4 text-center">
           <p className="text-xs" style={{ color: "rgba(245,230,181,0.45)" }}>
             © {currentYear} {brandName}. Hak cipta dilindungi.
           </p>
-          <Link
-            to="/admin/login"
-            className="text-xs transition-colors duration-200"
-            style={{ color: "rgba(201,168,76,0.35)" }}
-            onMouseEnter={(e) =>
-            ((e.currentTarget as HTMLElement).style.color =
-              "rgba(201,168,76,0.65)")
-            }
-            onMouseLeave={(e) =>
-            ((e.currentTarget as HTMLElement).style.color =
-              "rgba(201,168,76,0.35)")
-            }
-          >
-            Portal Admin
-          </Link>
         </div>
       </div>
     </footer>

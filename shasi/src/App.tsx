@@ -2,11 +2,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { MainLayout } from "@/components/layout";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { isDashboardDomain, isPublicDomain, getDashboardUrl } from "@/lib/domain";
+import { getDefaultRoute } from "@/lib/routes";
 
 // Public Pages
 import LandingPage from "./pages/LandingPage";
@@ -53,15 +55,70 @@ const queryClient = new QueryClient({
   },
 });
 
+function RootRoute() {
+  const { user, role, isLoading } = useAuth();
+
+  if (isDashboardDomain()) {
+    if (isLoading) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-background">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        </div>
+      );
+    }
+    if (user) {
+      return <Navigate to={getDefaultRoute(role)} replace />;
+    }
+    return <Navigate to="/admin/login" replace />;
+  }
+
+  return <LandingPage />;
+}
+
+function AdminLoginRoute() {
+  const { user, role, isLoading } = useAuth();
+  const location = useLocation();
+
+  // If visited from the public marketing domain in production, redirect to dashboard domain
+  if (isPublicDomain()) {
+    window.location.replace(getDashboardUrl(location.pathname + location.search));
+    return null;
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  // If already authenticated on the dashboard domain, redirect to default app route
+  if (user) {
+    return <Navigate to={getDefaultRoute(role)} replace />;
+  }
+
+  return <Auth />;
+}
+
+function PublicOrgRoute() {
+  // On the dashboard subdomain, do not render marketing landing page
+  if (isDashboardDomain()) {
+    return <NotFound />;
+  }
+  return <LandingPage />;
+}
+
 function AppRoutes() {
   const { signOut } = useAuth();
 
   return (
     <Routes>
-      {/* Public */}
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/admin/login" element={<Auth />} />
+      {/* Public / Dashboard Root */}
+      <Route path="/" element={<RootRoute />} />
+      <Route path="/admin/login" element={<AdminLoginRoute />} />
       <Route path="/auth" element={<Navigate to="/admin/login" replace />} />
+      <Route path="/login" element={<Navigate to="/admin/login" replace />} />
 
       {/* Onboarding — requires auth but no org */}
       <Route path="/onboarding" element={
@@ -196,7 +253,7 @@ function AppRoutes() {
         </ProtectedRoute>
       } />
 
-      <Route path="/:orgSlug" element={<LandingPage />} />
+      <Route path="/:orgSlug" element={<PublicOrgRoute />} />
 
       {/* Catch-all */}
       <Route path="*" element={<NotFound />} />

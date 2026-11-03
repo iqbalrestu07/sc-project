@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth, AppRole } from "@/contexts/AuthContext";
 import { getDefaultRoute } from "@/lib/routes";
+import { isPublicDomain, getDashboardUrl } from "@/lib/domain";
 import { Loader2 } from "lucide-react";
 
 interface ProtectedRouteProps {
@@ -14,6 +15,12 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children, allowedRoles, requirePermission }: ProtectedRouteProps) {
   const { user, role, isLoading, needsOnboarding, hasPermission, hasRole } = useAuth();
   const location = useLocation();
+
+  // If accessed from public domain in production, redirect to dashboard subdomain
+  if (isPublicDomain()) {
+    window.location.replace(getDashboardUrl(location.pathname + location.search));
+    return null;
+  }
 
   if (isLoading) {
     return (

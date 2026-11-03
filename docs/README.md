@@ -22,6 +22,7 @@
 | [`docs/DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md)               | Schema semua tabel PostgreSQL + konvensi data                            |
 | [`docs/API_REFERENCE.md`](./API_REFERENCE.md)                   | Referensi semua endpoint API dengan request/response format              |
 | [`docs/FEATURES_AND_PROCESSES.md`](./FEATURES_AND_PROCESSES.md) | Business workflow: walk-in, queue, POS, cancel, visit notes, commissions |
+| [`docs/CLOUDFLARE_TUNNEL_SETUP.md`](./CLOUDFLARE_TUNNEL_SETUP.md) | Panduan domain & Cloudflare Tunnel (`dashboard.shasi-beauty.com`)        |
 
 ---
 
