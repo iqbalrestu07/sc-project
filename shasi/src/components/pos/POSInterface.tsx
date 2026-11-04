@@ -53,6 +53,8 @@ import type { CartItem, PaymentMethod, TransactionWithRelations } from "@/types/
 import { PAYMENT_METHODS } from "@/types/transaction";
 import { toast } from "sonner";
 import { printTransactionReceipt } from "@/components/transactions/TransactionDetailDialog";
+import { ThermalPrinterService } from "@/lib/printer/bluetoothPrinter";
+import { BluetoothPrinterDialog } from "./BluetoothPrinterDialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -90,6 +92,7 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
   const [completedTransaction, setCompletedTransaction] = useState<TransactionWithRelations | null>(null);
   const [mobileTab, setMobileTab] = useState<"catalog" | "cart">("catalog");
   const [sendWhatsApp, setSendWhatsApp] = useState(false);
+  const [printerDialogOpen, setPrinterDialogOpen] = useState(false);
 
   // Consumable selection dialog state.
   // nonce changes every time a new service is added, ensuring useEffect fires even for repeated additions.
@@ -490,10 +493,30 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
     }).format(price);
   };
 
-  const handlePrintReceipt = () => {
-    if (completedTransaction && settings) {
-      printTransactionReceipt(completedTransaction, settings);
+  const handlePrintReceipt = async () => {
+    if (!completedTransaction || !settings) {
+      setShowPrintPrompt(false);
+      setCompletedTransaction(null);
+      return;
     }
+
+    // Direct Bluetooth thermal print if running on native tablet wrapper
+    if (ThermalPrinterService.isNative()) {
+      try {
+        toast.info("Mengirim struk ke printer Bluetooth...");
+        await ThermalPrinterService.printReceipt(completedTransaction, settings);
+        toast.success("Struk berhasil dicetak ke printer Bluetooth!");
+        setShowPrintPrompt(false);
+        setCompletedTransaction(null);
+        return;
+      } catch (err: any) {
+        console.warn("Bluetooth print error, fallback to browser print:", err);
+        toast.error(err.message || "Gagal mencetak Bluetooth. Menggunakan dialog print browser...");
+      }
+    }
+
+    // Fallback: browser print dialog
+    printTransactionReceipt(completedTransaction, settings);
     setShowPrintPrompt(false);
     setCompletedTransaction(null);
   };
@@ -565,7 +588,7 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
                     className="pl-9 h-9 text-xs sm:text-sm"
                   />
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 items-center">
                   <Button
                     variant={activeTab === "services" ? "default" : "outline"}
                     size="sm"
@@ -581,6 +604,16 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
                     onClick={() => setActiveTab("products")}
                   >
                     Products
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 px-2.5 text-xs gap-1.5 ml-auto text-muted-foreground hover:text-foreground"
+                    onClick={() => setPrinterDialogOpen(true)}
+                    title="Pengaturan Printer Kasir"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Printer</span>
                   </Button>
                 </div>
               </div>
@@ -1047,6 +1080,12 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
           onCancel={handleConsumableCancel}
         />
       )}
+
+      {/* Bluetooth Printer Setup Dialog */}
+      <BluetoothPrinterDialog
+        open={printerDialogOpen}
+        onOpenChange={setPrinterDialogOpen}
+      />
     </div>
   );
 }

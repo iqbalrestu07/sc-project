@@ -24,6 +24,7 @@
 | [`docs/FEATURES_AND_PROCESSES.md`](./FEATURES_AND_PROCESSES.md) | Business workflow: walk-in, queue, POS, cancel, visit notes, commissions |
 | [`docs/CLOUDFLARE_TUNNEL_SETUP.md`](./CLOUDFLARE_TUNNEL_SETUP.md) | Panduan domain & Cloudflare Tunnel (`dashboard.shasi-beauty.com`)        |
 | [`docs/CAPACITOR_WRAPPER_PLAN.md`](./CAPACITOR_WRAPPER_PLAN.md)   | Rencana arsitektur wrapper mobile/tablet & printer thermal Bluetooth      |
+| [`docs/CAPACITOR_MOBILE_GUIDE.md`](./CAPACITOR_MOBILE_GUIDE.md)   | Panduan build APK, Git hygiene, & operasional printer thermal Bluetooth   |
 
 ---
 

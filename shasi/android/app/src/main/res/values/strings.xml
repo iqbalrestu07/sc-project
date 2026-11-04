@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shasi POS</string>
+    <string name="title_activity_main">Shasi POS</string>
+    <string name="package_name">com.shasi.pos</string>
+    <string name="custom_url_scheme">com.shasi.pos</string>
+</resources>

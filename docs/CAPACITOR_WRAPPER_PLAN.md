@@ -71,7 +71,7 @@ npm install @capacitor/core @capacitor/cli @capacitor/android
 npx cap init "Shasi POS" "com.shasi.pos" --web-dir dist
 
 # 3. Install plugin Bluetooth Serial & Screen Orientation
-npm install @pantrist/capacitor-bluetooth-serial @capacitor/screen-orientation @capacitor/status-bar
+npm install @fmesasc/capacitor-bluetooth-serial @capacitor/screen-orientation
 
 # 4. Install ESC/POS Encoder (untuk format teks, tebal, garis struk thermal)
 npm install esc-pos-encoder
@@ -124,7 +124,7 @@ Saat platform Android ditambahkan (`npx cap add android`), tambahkan izin Blueto
 Buat modul helper baru di frontend: `shasi/src/lib/printer/bluetoothPrinter.ts`
 
 ```typescript
-import { BluetoothSerial } from '@pantrist/capacitor-bluetooth-serial';
+import { BluetoothSerial } from '@fmesasc/capacitor-bluetooth-serial';
 import { Capacitor } from '@capacitor/core';
 import EscPosEncoder from 'esc-pos-encoder';
 

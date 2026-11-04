@@ -42,6 +42,7 @@ Update bagian relevan saja (jangan rewrite file). Ubah `_Last updated_` ke hari 
 | `docs/API_REFERENCE.md`          | Referensi endpoint + request/response                       |
 | `docs/FEATURES_AND_PROCESSES.md` | Pahami business workflow (walk-in, queue, POS, cancel, dll) |
 | `docs/3D_LANDING_PAGE.md`        | Edit 3D scene / visual landing page                         |
+| `docs/CAPACITOR_MOBILE_GUIDE.md` | Build APK & integrasi printer thermal Bluetooth Android     |
 
 ---
 
