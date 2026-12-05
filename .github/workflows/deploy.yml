@@ -47,6 +47,9 @@ jobs:
           tags: ${{ env.FRONTEND_IMAGE }}:latest
           build-args: |
             VITE_API_BASE_URL=/api
+            VITE_GTAG_ID=${{ vars.VITE_GTAG_ID }}
+            VITE_GTM_ID=${{ vars.VITE_GTM_ID || 'GTM-WM6XJ42S' }}
+            VITE_GOOGLE_ADS_CONVERSION_LABEL=${{ vars.VITE_GOOGLE_ADS_CONVERSION_LABEL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

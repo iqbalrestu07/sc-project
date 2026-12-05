@@ -92,6 +92,8 @@ Setiap module: `handler.go` → `service.go` → `repository.go` → `routes.go`
 | consumable_item | Produk habis pakai + usage logs                               |
 | visit_note      | Rekam medis per kunjungan                                     |
 | migration       | Import Excel bulk data                                        |
+| promotion       | Promo bulanan terstruktur + kode voucher                      |
+| skin_quiz       | Pertanyaan, opsi tag, rule rekomendasi & analitik Skin Quiz   |
 
 ### Utils (`internal/utils/`)
 
@@ -177,6 +179,15 @@ Detail request/response → `docs/API_REFERENCE.md`
 | GET                 | `/cms/pages` + `/cms/pages/:pageId`                                                        | Public (`?org=<slug>`)                            |
 | POST/PUT            | `/cms/pages` + `/:pageId`                                                                  | Admin. Create/update CMS page                     |
 | POST                | `/cms/upload-image`                                                                        | Multipart upload                                  |
+| GET                 | `/public/landing-overview`                                                                 | Public (`?org=<slug>`). Services (no price) + promos |
+| GET                 | `/public/appointments/available-slots`                                                     | Public (`?org=<slug>&date=&service_id=`)          |
+| POST                | `/public/appointments`                                                                     | Public (`?org=<slug>`). Rate limited online booking |
+| GET                 | `/public/skin-quiz/config`                                                                 | Public (`?org=<slug>`). Questions & options       |
+| POST                | `/public/skin-quiz/evaluate`                                                               | Public (`?org=<slug>`). Rate limited rule eval    |
+| GET/POST/PUT/DELETE | `/promotions` + `/promotions/:id`                                                          | Admin (`cms:write`). Promo & voucher codes        |
+| GET/POST/PUT/DELETE | `/skin-quiz/scenarios` + `/generate-from-services` + `/:id/status`                         | Admin (`cms:write`). Quiz scenarios container     |
+| GET/POST/PUT/DELETE | `/skin-quiz/questions` + `/skin-quiz/options` + `/skin-quiz/rules`                         | Admin (`cms:write`). Quiz builder (`?scenario_id=`) |
+| GET                 | `/skin-quiz/analytics`                                                                     | Admin. Quiz submissions & booking conversion      |
 | GET/POST            | `/stock-movements`                                                                         | POST: admin only                                  |
 | GET/POST/PUT/DELETE | `/services/:id/consumable-groups` + `/consumable-groups/:groupId/items`                    | Consumable groups                                 |
 | GET/POST            | `/consumable-items` + `/usage`                                                             | Consumable items + usage logs                     |
@@ -193,9 +204,9 @@ Detail request/response → `docs/API_REFERENCE.md`
 
 Detail schema → `docs/DATABASE_SCHEMA.md`
 
-### Tabel (28 total)
+### Tabel (34 total)
 
-`users`, `organizations`, `organization_members`, `permissions`, `role_permissions`, `user_permissions`, `service_categories`, `services`, `product_categories`, `products`, `staff`, `patients`, `appointments`, `transactions`, `transaction_items`, `commissions`, `clinic_settings`, `cms_pages`, `stock_movements`, `service_consumables` (legacy), `service_consumable_groups`, `service_consumable_group_items`, `consumable_usage_logs`, `visit_notes`, `clinic_whatsapp_devices`, `whatsapp_templates`, `omni_conversations`, `omni_messages`
+`users`, `organizations`, `organization_members`, `permissions`, `role_permissions`, `user_permissions`, `service_categories`, `services`, `product_categories`, `products`, `staff`, `patients`, `appointments`, `transactions`, `transaction_items`, `commissions`, `clinic_settings`, `cms_pages`, `stock_movements`, `service_consumables` (legacy), `service_consumable_groups`, `service_consumable_group_items`, `consumable_usage_logs`, `visit_notes`, `clinic_whatsapp_devices`, `whatsapp_templates`, `omni_conversations`, `omni_messages`, `promotions`, `quiz_scenarios`, `quiz_questions`, `quiz_options`, `quiz_recommendation_rules`, `quiz_submissions`
 
 ### Key Conventions
 
@@ -204,7 +215,7 @@ Detail schema → `docs/DATABASE_SCHEMA.md`
 - **Soft delete:** `deleted_at TIMESTAMP`. Aktif: `WHERE deleted_at IS NULL`. Exception: `stock_movements` immutable (no deleted_at).
 - **Audit trail:** `created_by UUID`, `updated_by UUID` → dari `user_id` context.
 - **Timezone:** Semua date/time diinterpretasikan sebagai `Asia/Jakarta (UTC+7)`.
-- **`appointments.source`:** `appointment` (kalender) atau `walk_in` (queue). Default: `appointment`.
+- **`appointments.source`:** `appointment` (kalender), `walk_in` (queue), atau `online_booking` (landing page). Default: `appointment`.
 - **`appointments.status`:** scheduled | confirmed | in_progress | completed | cancelled | no_show
 - **`transactions.payment_status`:** pending | paid | cancelled | refunded
 - **`patients.tags`:** `TEXT[]` → Go: `pq.Array(&tags)`
@@ -261,9 +272,13 @@ React 18 + TypeScript, Vite, shadcn/ui (Radix), Tailwind CSS, TanStack Query v5,
 - `appointments/AppointmentCalendar` + `AppointmentFormDialog` — calendar + cancel button
 - `pos/POSInterface` — POS checkout (new tx or add to existing draft)
 - `visit_notes/VisitNoteFormDialog` — rekam medis form
+- `landing/ShasiLogo3D` + `SkinQuizSection` + `BookingModal` + `BeforeAfterSlider` — landing page interaktif (tanpa harga), Skin Quiz & Online Booking
+- `cms/PromotionsTab` + `cms/SkinQuizBuilderTab` — manajemen promo voucher & Skin Quiz Builder
 - `layout/MainLayout` + `Sidebar` + `OrgSwitcher` — layout + org switch
 
 ### Key Hooks
+
+- `usePublicLanding` — `usePublicLandingOverview`, `useSkinQuizConfig`, `useEvaluateSkinQuiz`, `useAvailableSlots`, `useCreatePublicBooking`
 
 - `useAppointments` — CRUD + cancelAppointment + updateStatus
 - `useVisitNotes` — CRUD visit notes + useTodayQueue + useUpdateAppointmentStatus
@@ -368,7 +383,7 @@ npm run lint                      # lint
 
 ## 10. Hal yang Belum Diimplementasi
 
-- `appointment/AvailableSlots()` — stub, perlu cek jadwal staff
+- `appointment/AvailableSlots()` — sudah diimplementasi untuk slot waktu klinik (perlu ekspansi jika per-staff)
 - Filter lanjutan transactions (`from`, `to`, `status`)
 - Selection consumable per group (saat ini hanya 1 selected product per transaction item)
 - Export PDF/Excel untuk laporan
@@ -383,4 +398,4 @@ npm run lint                      # lint
 
 ---
 
-_Terakhir diupdate: 2026-08-01_
+_Terakhir diupdate: 2026-12-05_

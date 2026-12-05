@@ -16,12 +16,17 @@ sc-pos-be/
 ├── internal/
 │   ├── auth/
 │   │   └── jwt.go                   # JWT sign/verify + bcrypt password hashing
+│   ├── cache/
+│   │   └── cache.go                 # In-memory TTL cache (Redis-ready Store interface)
 │   ├── database/
 │   │   ├── connection.go            # DB connect, pool setup (DB global variable)
 │   │   └── migrations.go            # DDL idempotent — CREATE TABLE IF NOT EXISTS
 │   ├── middleware/
-│   │   └── auth.go                  # AuthMiddleware, OrgMiddleware, RequireRole, RequirePermission, CORSMiddleware
+│   │   ├── auth.go                  # AuthMiddleware, OrgMiddleware, RequireRole, RequirePermission, CORSMiddleware
+│   │   └── ratelimit.go             # IP fixed-window rate limiter untuk public endpoints
 │   ├── models/                      # Plain Go structs (tidak ada ORM tag)
+│   │   ├── promotion.go             # Promotion
+│   │   ├── skin_quiz.go             # QuizQuestion, QuizOption, QuizRecommendationRule, QuizSubmission, QuizAnalytics
 │   │   ├── user.go
 │   │   ├── patient.go
 │   │   ├── service.go
@@ -57,6 +62,8 @@ sc-pos-be/
 │   │   ├── service_package/         # Consumable groups + alternatif produk untuk service
 │   │   ├── consumable_item/         # Produk habis pakai + usage logs
 │   │   ├── visit_note/              # Rekam medis per kunjungan
+│   │   ├── promotion/               # Promo bulanan terstruktur + voucher code
+│   │   ├── skin_quiz/               # Dynamic Skin Quiz builder, evaluator & analytics
 │   │   └── migration/               # Import Excel bulk data
 │   ├── routes/
 │   │   └── routes.go                # Central router: register semua module routes
@@ -423,4 +430,4 @@ curl http://localhost:8080/health
 
 ---
 
-_Last updated: 2026-08-01_
+_Last updated: 2026-12-05_

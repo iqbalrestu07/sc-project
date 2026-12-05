@@ -134,6 +134,7 @@ export function useCreateService() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["services"] });
+      queryClient.invalidateQueries({ queryKey: ["public-landing-overview"] });
       toast.success("Service added successfully");
     },
     onError: (error) => {
@@ -161,6 +162,7 @@ export function useUpdateService() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["services"] });
       queryClient.invalidateQueries({ queryKey: ["service", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["public-landing-overview"] });
       toast.success("Service updated successfully");
     },
     onError: (error) => {
@@ -183,6 +185,7 @@ export function useDeleteService() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["services"] });
+      queryClient.invalidateQueries({ queryKey: ["public-landing-overview"] });
       toast.success("Service deleted successfully");
     },
     onError: (error) => {

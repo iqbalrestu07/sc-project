@@ -34,6 +34,13 @@ export interface Service {
   offering_price?: number | null;
   is_active: boolean;
   requires_doctor: boolean;
+  slug?: string | null;
+  subtitle?: string | null;
+  landing_category?: string | null;
+  icon_key?: string | null;
+  is_featured?: boolean;
+  show_on_landing?: boolean;
+  sort_order?: number;
   created_at: string;
   updated_at: string;
   // Joined data
@@ -59,6 +66,13 @@ export interface ServiceFormData {
   // Offering price
   offering_price?: number | null;
   requires_doctor?: boolean;
+  slug?: string | null;
+  subtitle?: string | null;
+  landing_category?: string | null;
+  icon_key?: string | null;
+  is_featured?: boolean;
+  show_on_landing?: boolean;
+  sort_order?: number;
 }
 
 export interface ServiceConsumable {

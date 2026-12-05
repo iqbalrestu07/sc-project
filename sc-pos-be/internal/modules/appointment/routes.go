@@ -1,6 +1,20 @@
 package appointment
 
-import "github.com/gin-gonic/gin"
+import (
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/sc-pos/backend/internal/middleware"
+)
+
+func RegisterPublicRoutes(router gin.IRouter) {
+	handler := NewModule()
+	bookingLimiter := middleware.RateLimit(15, time.Minute)
+
+	router.GET("/public/landing-overview", handler.PublicLandingOverview)
+	router.GET("/public/appointments/available-slots", handler.PublicAvailableSlots)
+	router.POST("/public/appointments", bookingLimiter, handler.CreatePublicBooking)
+}
 
 func RegisterRoutes(router gin.IRouter, admin gin.HandlerFunc) {
 	handler := NewModule()

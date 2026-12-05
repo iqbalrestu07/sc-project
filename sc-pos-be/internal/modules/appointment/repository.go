@@ -3,8 +3,10 @@ package appointment
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/lib/pq"
 	"github.com/sc-pos/backend/internal/database"
 	"github.com/sc-pos/backend/internal/models"
 	"github.com/sc-pos/backend/internal/utils"
@@ -83,7 +85,9 @@ func (r *Repository) GetServicesByAppointment(appointmentID string) ([]string, e
 func (r *Repository) List(orgID string, start, end *time.Time) ([]AppointmentWithRelations, error) {
 	query := `
 		SELECT a.id, a.patient_id, a.service_id, a.doctor_id, a.therapist_id,
-		       a.scheduled_at, a.duration_minutes, a.status, a.source, a.notes, a.created_by,
+		       a.scheduled_at, a.duration_minutes, a.status, a.source,
+		       a.booking_code, a.promo_code, a.quiz_submission_id,
+		       a.notes, a.created_by,
 		       a.created_at, a.updated_at,
 		       p.id, p.full_name, p.patient_code, p.phone, p.whatsapp,
 		       s.id, s.name, s.base_price, s.duration_minutes,
@@ -98,7 +102,7 @@ func (r *Repository) List(orgID string, start, end *time.Time) ([]AppointmentWit
 		  AND ($3::timestamp IS NULL OR a.scheduled_at <= $3)
 		  AND (a.organization_id = $1 OR ($1::text = '' AND a.organization_id IS NULL))
 		  AND a.deleted_at IS NULL
-		  AND (a.source = 'appointment' OR a.source IS NULL)
+		  AND (a.source IN ('appointment', 'online_booking') OR a.source IS NULL)
 		ORDER BY a.scheduled_at ASC
 	`
 	rows, err := r.db.Query(query, orgID, start, end)
@@ -131,7 +135,9 @@ func (r *Repository) List(orgID string, start, end *time.Time) ([]AppointmentWit
 func (r *Repository) ListAll(orgID string, start, end *time.Time) ([]AppointmentWithRelations, error) {
 	query := `
 		SELECT a.id, a.patient_id, a.service_id, a.doctor_id, a.therapist_id,
-		       a.scheduled_at, a.duration_minutes, a.status, a.source, a.notes, a.created_by,
+		       a.scheduled_at, a.duration_minutes, a.status, a.source,
+		       a.booking_code, a.promo_code, a.quiz_submission_id,
+		       a.notes, a.created_by,
 		       a.created_at, a.updated_at,
 		       p.id, p.full_name, p.patient_code, p.phone, p.whatsapp,
 		       s.id, s.name, s.base_price, s.duration_minutes,
@@ -174,7 +180,9 @@ func (r *Repository) ListAll(orgID string, start, end *time.Time) ([]Appointment
 func (r *Repository) Get(id, orgID string) (*AppointmentWithRelations, error) {
 	row := r.db.QueryRow(`
 		SELECT a.id, a.patient_id, a.service_id, a.doctor_id, a.therapist_id,
-		       a.scheduled_at, a.duration_minutes, a.status, a.source, a.notes, a.created_by,
+		       a.scheduled_at, a.duration_minutes, a.status, a.source,
+		       a.booking_code, a.promo_code, a.quiz_submission_id,
+		       a.notes, a.created_by,
 		       a.created_at, a.updated_at,
 		       p.id, p.full_name, p.patient_code, p.phone, p.whatsapp,
 		       s.id, s.name, s.base_price, s.duration_minutes,
@@ -207,13 +215,15 @@ func (r *Repository) Create(appointment *models.Appointment, orgID string) error
 	_, err := r.db.Exec(`
 		INSERT INTO appointments (
 			id, patient_id, service_id, doctor_id, therapist_id, scheduled_at,
-			duration_minutes, status, source, notes, created_by, organization_id, created_at, updated_at
+			duration_minutes, status, source, booking_code, promo_code, quiz_submission_id,
+			notes, created_by, organization_id, created_at, updated_at
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 	`, appointment.ID, appointment.PatientID, appointment.ServiceID, appointment.DoctorID,
 		appointment.TherapistID, appointment.ScheduledAt, appointment.DurationMinutes,
-		appointment.Status, appointment.Source, appointment.Notes, appointment.CreatedBy, orgVal, appointment.CreatedAt,
-		appointment.UpdatedAt)
+		appointment.Status, appointment.Source, appointment.BookingCode, appointment.PromoCode,
+		appointment.QuizSubmissionID, appointment.Notes, appointment.CreatedBy, orgVal,
+		appointment.CreatedAt, appointment.UpdatedAt)
 	if err != nil {
 		return fmt.Errorf("failed to create appointment: %w", err)
 	}
@@ -313,17 +323,28 @@ func scanAppointmentWithRelations(scanner appointmentScanner) (AppointmentWithRe
 	var serviceDuration sql.NullInt64
 	var doctorID, doctorName sql.NullString
 	var therapistID, therapistName sql.NullString
+	var bookingCode, promoCode, quizSubID sql.NullString
 
 	err := scanner.Scan(
 		&result.ID, &result.PatientID, &result.ServiceID, &result.DoctorID,
 		&result.TherapistID, &result.ScheduledAt, &result.DurationMinutes,
-		&result.Status, &result.Source, &result.Notes, &result.CreatedBy, &result.CreatedAt,
+		&result.Status, &result.Source, &bookingCode, &promoCode, &quizSubID,
+		&result.Notes, &result.CreatedBy, &result.CreatedAt,
 		&result.UpdatedAt, &patientID, &patientName, &patientCode, &patientPhone,
 		&patientWhatsApp, &serviceID, &serviceName, &servicePrice, &serviceDuration,
 		&doctorID, &doctorName, &therapistID, &therapistName,
 	)
 	if err != nil {
 		return AppointmentWithRelations{}, err
+	}
+	if bookingCode.Valid {
+		result.BookingCode = &bookingCode.String
+	}
+	if promoCode.Valid {
+		result.PromoCode = &promoCode.String
+	}
+	if quizSubID.Valid {
+		result.QuizSubmissionID = &quizSubID.String
 	}
 
 	if patientID.Valid {
@@ -366,4 +387,128 @@ func checkRows(result sql.Result) error {
 		return sql.ErrNoRows
 	}
 	return nil
+}
+
+// BookedSlot represents an occupied time range on a specific day.
+type BookedSlot struct {
+	Start           time.Time
+	DurationMinutes int
+}
+
+// GetBookedRangesForDate returns active non-cancelled appointments on a given date window.
+func (r *Repository) GetBookedRangesForDate(orgID string, dayStart, dayEnd time.Time) ([]BookedSlot, error) {
+	rows, err := r.db.Query(`
+		SELECT a.scheduled_at, COALESCE(a.duration_minutes, s.duration_minutes, 60)
+		FROM appointments a
+		LEFT JOIN services s ON s.id = a.service_id
+		WHERE (a.organization_id = $1 OR ($1::text = '' AND a.organization_id IS NULL))
+		  AND a.deleted_at IS NULL
+		  AND a.status NOT IN ('cancelled', 'no_show')
+		  AND a.scheduled_at >= $2
+		  AND a.scheduled_at < $3
+	`, orgID, dayStart, dayEnd)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query booked ranges: %w", err)
+	}
+	defer rows.Close()
+
+	var slots []BookedSlot
+	for rows.Next() {
+		var bs BookedSlot
+		if err := rows.Scan(&bs.Start, &bs.DurationMinutes); err != nil {
+			return nil, err
+		}
+		bs.Start = utils.JakartaWallClock(bs.Start)
+		if bs.DurationMinutes <= 0 {
+			bs.DurationMinutes = 60
+		}
+		slots = append(slots, bs)
+	}
+	return slots, rows.Err()
+}
+
+// FindOrCreatePatientForBooking looks up an active patient by phone/whatsapp in the org,
+// or creates a minimal patient record when a new client books online.
+func (r *Repository) FindOrCreatePatientForBooking(orgID, fullName, phone string) (string, error) {
+	digits := digitsOnly(phone)
+	candidates := phoneCandidates(digits)
+
+	var existingID string
+	if len(candidates) > 0 {
+		err := r.db.QueryRow(`
+			SELECT id
+			FROM patients
+			WHERE (organization_id = $1 OR ($1::text = '' AND organization_id IS NULL))
+			  AND deleted_at IS NULL
+			  AND COALESCE(is_active, true) = true
+			  AND (
+			      REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') = ANY($2)
+			      OR REGEXP_REPLACE(COALESCE(whatsapp, ''), '[^0-9]', '', 'g') = ANY($2)
+			  )
+			ORDER BY created_at ASC
+			LIMIT 1
+		`, orgID, pq.Array(candidates)).Scan(&existingID)
+		if err == nil && existingID != "" {
+			return existingID, nil
+		}
+		if err != nil && err != sql.ErrNoRows {
+			return "", fmt.Errorf("failed to lookup patient by phone: %w", err)
+		}
+	}
+
+	patientID := utils.NewUUID()
+	patientCode := "PAT-" + strings.ToUpper(strings.ReplaceAll(utils.NewUUID(), "-", "")[24:32])
+	waPhone := toWhatsAppDigits(digits)
+	now := time.Now()
+	var orgVal interface{}
+	if orgID != "" {
+		orgVal = orgID
+	}
+
+	_, err := r.db.Exec(`
+		INSERT INTO patients (
+			id, patient_code, full_name, phone, whatsapp, tags,
+			is_active, reminder_opt_in, organization_id, created_at, updated_at
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, true, true, $7, $8, $9)
+	`, patientID, patientCode, strings.TrimSpace(fullName), strings.TrimSpace(phone),
+		waPhone, pq.Array([]string{"online_booking"}), orgVal, now, now)
+	if err != nil {
+		return "", fmt.Errorf("failed to create patient for online booking: %w", err)
+	}
+	return patientID, nil
+}
+
+func digitsOnly(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func phoneCandidates(digits string) []string {
+	if digits == "" {
+		return nil
+	}
+	set := map[string]bool{digits: true}
+	if strings.HasPrefix(digits, "0") && len(digits) > 1 {
+		set["62"+digits[1:]] = true
+	} else if strings.HasPrefix(digits, "62") && len(digits) > 2 {
+		set["0"+digits[2:]] = true
+	}
+	out := make([]string, 0, len(set))
+	for k := range set {
+		out = append(out, k)
+	}
+	return out
+}
+
+func toWhatsAppDigits(digits string) string {
+	if strings.HasPrefix(digits, "0") && len(digits) > 1 {
+		return "62" + digits[1:]
+	}
+	return digits
 }

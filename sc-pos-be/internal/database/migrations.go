@@ -1,7 +1,12 @@
 package database
 
 import (
+	"encoding/json"
 	"fmt"
+	"strings"
+	"time"
+
+	"github.com/sc-pos/backend/internal/utils"
 )
 
 // RunMigrations executes the full schema setup from a clean slate.
@@ -287,8 +292,523 @@ func RunMigrations() error {
 		return fmt.Errorf("failed to add source column to appointments: %w", err)
 	}
 
+	// ---------------------------------------------------------------------------
+	// 17) Landing Page Redesign, Promotions & Skin Quiz tables/columns.
+	//     - services: landing catalog metadata (prices stay internal/POS only)
+	//     - appointments: booking_code, promo_code, quiz_submission_id
+	//     - promotions: structured promo codes & active date windows
+	//     - quiz_*: dynamic Skin Quiz questions, options, rules, submissions
+	// ---------------------------------------------------------------------------
+	if _, err := DB.Exec(`
+		ALTER TABLE services ADD COLUMN IF NOT EXISTS slug VARCHAR(120);
+		ALTER TABLE services ADD COLUMN IF NOT EXISTS subtitle VARCHAR(255);
+		ALTER TABLE services ADD COLUMN IF NOT EXISTS landing_category VARCHAR(60);
+		ALTER TABLE services ADD COLUMN IF NOT EXISTS icon_key VARCHAR(120);
+		ALTER TABLE services ADD COLUMN IF NOT EXISTS is_featured BOOLEAN NOT NULL DEFAULT FALSE;
+		ALTER TABLE services ADD COLUMN IF NOT EXISTS show_on_landing BOOLEAN NOT NULL DEFAULT FALSE;
+		ALTER TABLE services ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
+
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_services_org_slug_unique
+			ON services (organization_id, slug)
+			WHERE slug IS NOT NULL AND deleted_at IS NULL;
+
+		ALTER TABLE appointments ADD COLUMN IF NOT EXISTS booking_code VARCHAR(32);
+		ALTER TABLE appointments ADD COLUMN IF NOT EXISTS promo_code VARCHAR(40);
+		ALTER TABLE appointments ADD COLUMN IF NOT EXISTS quiz_submission_id UUID;
+
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_appointments_booking_code_unique
+			ON appointments (booking_code)
+			WHERE booking_code IS NOT NULL AND deleted_at IS NULL;
+	`); err != nil {
+		return fmt.Errorf("failed to add landing & online booking columns: %w", err)
+	}
+
+	if _, err := DB.Exec(createLandingFeatureTables); err != nil {
+		return fmt.Errorf("failed to create promotions & skin quiz tables: %w", err)
+	}
+
+	if _, err := DB.Exec(migrateQuizScenariosSchema); err != nil {
+		return fmt.Errorf("failed to add quiz_scenarios schema: %w", err)
+	}
+
+	if err := seedLandingPromotionsFromLegacyCMS(); err != nil {
+		return fmt.Errorf("failed to seed promotions from legacy cms: %w", err)
+	}
+
+	if err := seedOrMigrateQuizScenarios(); err != nil {
+		return fmt.Errorf("failed to seed/migrate quiz scenarios: %w", err)
+	}
+
 	return nil
 }
+
+type legacyCmsPromotion struct {
+	Title           string  `json:"title"`
+	Description     *string `json:"description"`
+	BannerImageURL  *string `json:"banner_image_url"`
+	StartDate       string  `json:"start_date"`
+	EndDate         string  `json:"end_date"`
+	TermsConditions *string `json:"terms_conditions"`
+	IsActive        *bool   `json:"is_active"`
+}
+
+func parseLegacyPromoDate(raw string, endOfDay bool, fallback time.Time) time.Time {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return fallback
+	}
+	if t, err := time.Parse(time.RFC3339, s); err == nil {
+		return utils.ToJakarta(t)
+	}
+	if len(s) >= 10 {
+		if d, err := time.ParseInLocation("2006-01-02", s[:10], utils.JakartaLocation); err == nil {
+			if endOfDay {
+				return time.Date(d.Year(), d.Month(), d.Day(), 23, 59, 59, 0, utils.JakartaLocation)
+			}
+			return d
+		}
+	}
+	return fallback
+}
+
+// seedLandingPromotionsFromLegacyCMS backfills structured promotions from
+// legacy cms_pages (page_id='promotions') once per organization when its
+// promotions table is still empty.
+func seedLandingPromotionsFromLegacyCMS() error {
+	rows, err := DB.Query(`
+		SELECT organization_id, data
+		FROM cms_pages
+		WHERE page_id = 'promotions'
+		  AND organization_id IS NOT NULL
+		  AND deleted_at IS NULL
+	`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	type orgCmsData struct {
+		orgID string
+		raw   []byte
+	}
+	var entries []orgCmsData
+	for rows.Next() {
+		var item orgCmsData
+		if err := rows.Scan(&item.orgID, &item.raw); err != nil {
+			return err
+		}
+		entries = append(entries, item)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	now := utils.ToJakarta(time.Now())
+	for _, entry := range entries {
+		var existingCount int
+		if err := DB.QueryRow(`
+			SELECT COUNT(*) FROM promotions
+			WHERE organization_id = $1 AND deleted_at IS NULL
+		`, entry.orgID).Scan(&existingCount); err != nil {
+			return err
+		}
+		if existingCount > 0 {
+			continue
+		}
+
+		var legacyItems []legacyCmsPromotion
+		if err := json.Unmarshal(entry.raw, &legacyItems); err != nil || len(legacyItems) == 0 {
+			continue
+		}
+
+		for i, p := range legacyItems {
+			title := strings.TrimSpace(p.Title)
+			if title == "" {
+				continue
+			}
+			code := "SHASI20"
+			if i > 0 {
+				code = fmt.Sprintf("SHASI%d", 20+i)
+			}
+			startsAt := parseLegacyPromoDate(p.StartDate, false, now)
+			endsAt := parseLegacyPromoDate(p.EndDate, true, now.AddDate(0, 1, 0))
+			if endsAt.Before(startsAt) {
+				endsAt = startsAt.AddDate(0, 1, 0)
+			}
+			isActive := true
+			if p.IsActive != nil {
+				isActive = *p.IsActive
+			}
+			subtitle := "Penawaran Spesial Klinik"
+
+			if _, err := DB.Exec(`
+				INSERT INTO promotions (
+					id, title, subtitle, description, banner_image_url, terms_conditions,
+					promo_code, discount_type, discount_value, starts_at, ends_at,
+					is_active, organization_id, created_at, updated_at
+				) VALUES (
+					$1, $2, $3, $4, $5, $6,
+					$7, 'percentage', 20, $8, $9,
+					$10, $11, NOW(), NOW()
+				)
+				ON CONFLICT DO NOTHING
+			`, utils.NewUUID(), title, subtitle, p.Description, p.BannerImageURL, p.TermsConditions,
+				code, startsAt, endsAt, isActive, entry.orgID); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// seedOrMigrateQuizScenarios ensures every active organization has at least one
+// quiz_scenarios container. Existing unlinked quiz_questions/rules are attached
+// to a default active scenario; organizations with no quiz data yet get a
+// tailored scenario generated from their active services (and those services
+// have show_on_landing enabled automatically).
+func seedOrMigrateQuizScenarios() error {
+	orgRows, err := DB.Query(`
+		SELECT id FROM organizations
+		WHERE deleted_at IS NULL AND COALESCE(is_active, true) = true
+	`)
+	if err != nil {
+		return err
+	}
+	defer orgRows.Close()
+
+	var orgIDs []string
+	for orgRows.Next() {
+		var id string
+		if err := orgRows.Scan(&id); err != nil {
+			return err
+		}
+		orgIDs = append(orgIDs, id)
+	}
+	if err := orgRows.Err(); err != nil {
+		return err
+	}
+
+	for _, orgID := range orgIDs {
+		var orphanQCount, orphanRCount int
+		if err := DB.QueryRow(`
+			SELECT COUNT(*) FROM quiz_questions
+			WHERE organization_id = $1 AND scenario_id IS NULL AND deleted_at IS NULL
+		`, orgID).Scan(&orphanQCount); err != nil {
+			return err
+		}
+		if err := DB.QueryRow(`
+			SELECT COUNT(*) FROM quiz_recommendation_rules
+			WHERE organization_id = $1 AND scenario_id IS NULL AND deleted_at IS NULL
+		`, orgID).Scan(&orphanRCount); err != nil {
+			return err
+		}
+
+		// Query active services for this organization
+		svcRows, err := DB.Query(`
+			SELECT s.id, s.name, COALESCE(c.name, ''), COALESCE(s.description, ''), COALESCE(s.duration_minutes, 60)
+			FROM services s
+			LEFT JOIN service_categories c ON c.id = s.category_id
+			WHERE s.organization_id = $1
+			  AND s.deleted_at IS NULL
+			  AND COALESCE(s.is_active, true) = true
+			ORDER BY s.name ASC
+		`, orgID)
+		if err != nil {
+			return err
+		}
+
+		var services []utils.QuizServiceInput
+		for svcRows.Next() {
+			var item utils.QuizServiceInput
+			if err := svcRows.Scan(&item.ID, &item.Name, &item.CategoryName, &item.Description, &item.DurationMinutes); err != nil {
+				svcRows.Close()
+				return err
+			}
+			services = append(services, item)
+		}
+		svcRows.Close()
+		if err := svcRows.Err(); err != nil {
+			return err
+		}
+
+		// Case 1: Wrap any orphan questions/rules without scenario_id into Scenario Utama
+		if orphanQCount > 0 || orphanRCount > 0 {
+			willGenerateServiceScenarios := orphanRCount == 0 && len(services) > 0
+			scenarioID := utils.NewUUID()
+			if _, err := DB.Exec(`
+				INSERT INTO quiz_scenarios (id, name, description, is_active, organization_id, created_at, updated_at)
+				VALUES ($1, 'Scenario Utama', 'Scenario quiz yang sudah ada sebelumnya.', $2, $3, NOW(), NOW())
+			`, scenarioID, !willGenerateServiceScenarios, orgID); err != nil {
+				return err
+			}
+			if _, err := DB.Exec(`
+				UPDATE quiz_questions SET scenario_id = $1
+				WHERE organization_id = $2 AND scenario_id IS NULL
+			`, scenarioID, orgID); err != nil {
+				return err
+			}
+			if _, err := DB.Exec(`
+				UPDATE quiz_recommendation_rules SET scenario_id = $1
+				WHERE organization_id = $2 AND scenario_id IS NULL
+			`, scenarioID, orgID); err != nil {
+				return err
+			}
+		}
+
+		if len(services) == 0 {
+			var existingScenarios int
+			if err := DB.QueryRow(`
+				SELECT COUNT(*) FROM quiz_scenarios
+				WHERE organization_id = $1 AND deleted_at IS NULL
+			`, orgID).Scan(&existingScenarios); err != nil {
+				return err
+			}
+			if existingScenarios > 0 {
+				continue
+			}
+		}
+
+		// Check if the organization already has an active scenario that actually contains rules.
+		// Note: if only the older v1 auto-generated scenario is active and the new
+		// v2 "Konsultasi Lengkap — Wajah, Tubuh & Kaki" hasn't been seeded yet, we
+		// upgrade the active default to the improved v2 scenario without deleting old ones.
+		var activeRuleScenarios int
+		if err := DB.QueryRow(`
+			SELECT COUNT(DISTINCT sc.id)
+			FROM quiz_scenarios sc
+			JOIN quiz_recommendation_rules r ON r.scenario_id = sc.id AND r.deleted_at IS NULL AND r.is_active = true
+			WHERE sc.organization_id = $1
+			  AND sc.deleted_at IS NULL
+			  AND sc.is_active = true
+			  AND sc.name <> 'Konsultasi Lengkap — Semua Layanan Klinik'
+			  AND sc.name <> 'Scenario Rekomendasi Layanan Klinik'
+		`, orgID).Scan(&activeRuleScenarios); err != nil {
+			return err
+		}
+
+		var activePromoCode string
+		_ = DB.QueryRow(`
+			SELECT promo_code FROM promotions
+			WHERE organization_id = $1 AND deleted_at IS NULL AND is_active = true
+			ORDER BY created_at DESC LIMIT 1
+		`, orgID).Scan(&activePromoCode)
+
+		plans := utils.BuildMultiScenarioQuizPlans(services)
+		for _, plan := range plans {
+			var exists bool
+			if err := DB.QueryRow(`
+				SELECT EXISTS(
+					SELECT 1 FROM quiz_scenarios
+					WHERE organization_id = $1 AND LOWER(name) = LOWER($2) AND deleted_at IS NULL
+				)
+			`, orgID, plan.ScenarioName).Scan(&exists); err != nil {
+				return err
+			}
+			if exists {
+				continue
+			}
+
+			shouldActivate := plan.ActivateByDefault && activeRuleScenarios == 0
+			if shouldActivate {
+				if _, err := DB.Exec(`
+					UPDATE quiz_scenarios SET is_active = false, updated_at = NOW()
+					WHERE organization_id = $1 AND deleted_at IS NULL
+				`, orgID); err != nil {
+					return err
+				}
+				activeRuleScenarios = 1
+			}
+
+			scenarioID := utils.NewUUID()
+			if _, err := DB.Exec(`
+				INSERT INTO quiz_scenarios (id, name, description, is_active, organization_id, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+			`, scenarioID, plan.ScenarioName, plan.ScenarioDescription, shouldActivate, orgID); err != nil {
+				return err
+			}
+
+			for _, q := range plan.Questions {
+				qID := utils.NewUUID()
+				if _, err := DB.Exec(`
+					INSERT INTO quiz_questions (
+						id, scenario_id, step_order, question_text, subtitle, is_active, organization_id, created_at, updated_at
+					) VALUES ($1, $2, $3, $4, $5, true, $6, NOW(), NOW())
+				`, qID, scenarioID, q.StepOrder, q.QuestionText, q.Subtitle, orgID); err != nil {
+					return err
+				}
+				for _, opt := range q.Options {
+					if _, err := DB.Exec(`
+						INSERT INTO quiz_options (
+							id, question_id, label, description, tag_key, sort_order, created_at, updated_at
+						) VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
+					`, utils.NewUUID(), qID, opt.Label, opt.Description, opt.TagKey, opt.SortOrder); err != nil {
+						return err
+					}
+				}
+			}
+
+			for _, rule := range plan.Rules {
+				tagsJSON, _ := json.Marshal(rule.RequiredTags)
+				var promoVal interface{}
+				if activePromoCode != "" {
+					promoVal = activePromoCode
+				}
+				if _, err := DB.Exec(`
+					INSERT INTO quiz_recommendation_rules (
+						id, scenario_id, name, priority, required_tags, recommended_service_id,
+						custom_headline, custom_reason, promo_code, is_fallback, is_active,
+						organization_id, created_at, updated_at
+					) VALUES (
+						$1, $2, $3, $4, $5, $6,
+						$7, $8, $9, $10, true,
+						$11, NOW(), NOW()
+					)
+				`, utils.NewUUID(), scenarioID, rule.Name, rule.Priority, string(tagsJSON), rule.RecommendedServiceID,
+					rule.CustomHeadline, rule.CustomReason, promoVal, rule.IsFallback, orgID); err != nil {
+					return err
+				}
+
+				if _, err := DB.Exec(`
+					UPDATE services
+					SET show_on_landing = true,
+					    landing_category = COALESCE(NULLIF(landing_category, ''), $1),
+					    subtitle = COALESCE(NULLIF(subtitle, ''), $2),
+					    updated_at = NOW()
+					WHERE id = $3 AND organization_id = $4 AND deleted_at IS NULL
+				`, rule.LandingCategory, rule.DefaultSubtitle, rule.RecommendedServiceID, orgID); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+const createLandingFeatureTables = `
+CREATE TABLE IF NOT EXISTS promotions (
+	id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	title            VARCHAR(160) NOT NULL,
+	subtitle         VARCHAR(255),
+	description      TEXT,
+	banner_image_url TEXT,
+	terms_conditions TEXT,
+	promo_code       VARCHAR(40) NOT NULL,
+	discount_type    VARCHAR(20) NOT NULL DEFAULT 'percentage',
+	discount_value   DECIMAL(15,2) NOT NULL DEFAULT 0,
+	starts_at        TIMESTAMP NOT NULL,
+	ends_at          TIMESTAMP NOT NULL,
+	is_active        BOOLEAN NOT NULL DEFAULT TRUE,
+	organization_id  UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+	created_by       UUID REFERENCES users(id),
+	updated_by       UUID REFERENCES users(id),
+	deleted_at       TIMESTAMP,
+	created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_promotions_org_code_unique
+	ON promotions(organization_id, UPPER(promo_code))
+	WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_promotions_window
+	ON promotions(organization_id, is_active, starts_at, ends_at)
+	WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS quiz_scenarios (
+	id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	name            VARCHAR(120) NOT NULL,
+	description     TEXT,
+	is_active       BOOLEAN NOT NULL DEFAULT FALSE,
+	organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+	created_by      UUID REFERENCES users(id),
+	updated_by      UUID REFERENCES users(id),
+	deleted_at      TIMESTAMP,
+	created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_quiz_scenarios_org_active
+	ON quiz_scenarios(organization_id, is_active)
+	WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS quiz_questions (
+	id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	step_order      INTEGER NOT NULL,
+	question_text   VARCHAR(255) NOT NULL,
+	subtitle        VARCHAR(255),
+	is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+	organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+	created_by      UUID REFERENCES users(id),
+	updated_by      UUID REFERENCES users(id),
+	deleted_at      TIMESTAMP,
+	created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_quiz_questions_org_order
+	ON quiz_questions(organization_id, is_active, step_order)
+	WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS quiz_options (
+	id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	question_id UUID NOT NULL REFERENCES quiz_questions(id) ON DELETE CASCADE,
+	label       VARCHAR(120) NOT NULL,
+	description VARCHAR(255),
+	icon_name   VARCHAR(50),
+	tag_key     VARCHAR(60) NOT NULL,
+	sort_order  INTEGER NOT NULL DEFAULT 0,
+	created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_quiz_options_question_sort
+	ON quiz_options(question_id, sort_order);
+
+CREATE TABLE IF NOT EXISTS quiz_recommendation_rules (
+	id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	name                   VARCHAR(120) NOT NULL,
+	priority               INTEGER NOT NULL DEFAULT 100,
+	required_tags          JSONB NOT NULL DEFAULT '[]'::jsonb,
+	recommended_service_id UUID NOT NULL REFERENCES services(id) ON DELETE RESTRICT,
+	custom_headline        VARCHAR(200) NOT NULL,
+	custom_reason          TEXT NOT NULL,
+	promo_code             VARCHAR(40),
+	is_fallback            BOOLEAN NOT NULL DEFAULT FALSE,
+	is_active              BOOLEAN NOT NULL DEFAULT TRUE,
+	organization_id        UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+	created_by             UUID REFERENCES users(id),
+	updated_by             UUID REFERENCES users(id),
+	deleted_at             TIMESTAMP,
+	created_at             TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at             TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_quiz_rules_org_active
+	ON quiz_recommendation_rules(organization_id, is_active, priority)
+	WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS quiz_submissions (
+	id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	session_token          VARCHAR(120),
+	selected_tags          JSONB NOT NULL DEFAULT '[]'::jsonb,
+	matched_rule_id        UUID REFERENCES quiz_recommendation_rules(id) ON DELETE SET NULL,
+	recommended_service_id UUID REFERENCES services(id) ON DELETE SET NULL,
+	organization_id        UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+	created_at             TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_quiz_submissions_org_created
+	ON quiz_submissions(organization_id, created_at DESC);
+`
+
+const migrateQuizScenariosSchema = `
+ALTER TABLE quiz_questions ADD COLUMN IF NOT EXISTS scenario_id UUID REFERENCES quiz_scenarios(id) ON DELETE CASCADE;
+ALTER TABLE quiz_recommendation_rules ADD COLUMN IF NOT EXISTS scenario_id UUID REFERENCES quiz_scenarios(id) ON DELETE CASCADE;
+ALTER TABLE quiz_submissions ADD COLUMN IF NOT EXISTS scenario_id UUID REFERENCES quiz_scenarios(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_quiz_questions_scenario ON quiz_questions(scenario_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_quiz_rules_scenario ON quiz_recommendation_rules(scenario_id) WHERE deleted_at IS NULL;
+`
 
 // createVisitNotesTable creates the visit_notes table for medical records.
 // Idempotent (CREATE TABLE IF NOT EXISTS).

@@ -210,6 +210,13 @@ CREATE TABLE services (
     therapist_offering_commission_value DECIMAL(10,2),
     requires_doctor            BOOLEAN        NOT NULL DEFAULT FALSE,
     is_active                  BOOLEAN        NOT NULL DEFAULT TRUE,
+    slug                       VARCHAR(120),
+    subtitle                   VARCHAR(255),
+    landing_category           VARCHAR(60),
+    icon_key                   VARCHAR(120),
+    is_featured                BOOLEAN        NOT NULL DEFAULT FALSE,
+    show_on_landing            BOOLEAN        NOT NULL DEFAULT FALSE,
+    sort_order                 INTEGER        NOT NULL DEFAULT 0,
     organization_id            UUID    NOT NULL REFERENCES organizations(id),
     created_by                 UUID,
     updated_by                 UUID,
@@ -315,7 +322,10 @@ CREATE TABLE appointments (
     duration_minutes INTEGER     NOT NULL DEFAULT 60,
     status           VARCHAR(50) NOT NULL DEFAULT 'scheduled',
     -- status: scheduled | confirmed | completed | cancelled | no_show
-    source           VARCHAR(20) DEFAULT 'appointment',  -- "appointment" (kalender) | "walk_in" (queue)
+    source           VARCHAR(20) DEFAULT 'appointment',  -- "appointment" (kalender) | "walk_in" (queue) | "online_booking" (landing)
+    booking_code     VARCHAR(32),
+    promo_code       VARCHAR(40),
+    quiz_submission_id UUID,
     notes            TEXT,
     reminder_sent_at TIMESTAMP,  -- tracking pengiriman reminder WA
     organization_id  UUID NOT NULL REFERENCES organizations(id),
@@ -640,6 +650,104 @@ CREATE TABLE omni_messages (
 
 ---
 
+## Tabel: `promotions` & Skin Quiz (`quiz_*`)
+
+```sql
+CREATE TABLE promotions (
+    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title            VARCHAR(160) NOT NULL,
+    subtitle         VARCHAR(255),
+    description      TEXT,
+    banner_image_url TEXT,
+    terms_conditions TEXT,
+    promo_code       VARCHAR(40) NOT NULL,
+    discount_type    VARCHAR(20) NOT NULL DEFAULT 'percentage',
+    discount_value   DECIMAL(15,2) NOT NULL DEFAULT 0,
+    starts_at        TIMESTAMP NOT NULL,
+    ends_at          TIMESTAMP NOT NULL,
+    is_active        BOOLEAN NOT NULL DEFAULT TRUE,
+    organization_id  UUID NOT NULL REFERENCES organizations(id),
+    created_by       UUID,
+    updated_by       UUID,
+    deleted_at       TIMESTAMP,
+    created_at       TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE quiz_scenarios (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name            VARCHAR(120) NOT NULL,
+    description     TEXT,
+    is_active       BOOLEAN NOT NULL DEFAULT FALSE,
+    organization_id UUID NOT NULL REFERENCES organizations(id),
+    created_by      UUID,
+    updated_by      UUID,
+    deleted_at      TIMESTAMP,
+    created_at      TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE quiz_questions (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    scenario_id     UUID REFERENCES quiz_scenarios(id) ON DELETE CASCADE,
+    step_order      INTEGER NOT NULL,
+    question_text   VARCHAR(255) NOT NULL,
+    subtitle        VARCHAR(255),
+    is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+    organization_id UUID NOT NULL REFERENCES organizations(id),
+    created_by      UUID,
+    updated_by      UUID,
+    deleted_at      TIMESTAMP,
+    created_at      TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE quiz_options (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    question_id UUID NOT NULL REFERENCES quiz_questions(id) ON DELETE CASCADE,
+    label       VARCHAR(120) NOT NULL,
+    description VARCHAR(255),
+    icon_name   VARCHAR(50),
+    tag_key     VARCHAR(60) NOT NULL,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE quiz_recommendation_rules (
+    id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    scenario_id            UUID REFERENCES quiz_scenarios(id) ON DELETE CASCADE,
+    name                   VARCHAR(120) NOT NULL,
+    priority               INTEGER NOT NULL DEFAULT 100,
+    required_tags          JSONB NOT NULL DEFAULT '[]'::jsonb,
+    recommended_service_id UUID NOT NULL REFERENCES services(id),
+    custom_headline        VARCHAR(200) NOT NULL,
+    custom_reason          TEXT NOT NULL,
+    promo_code             VARCHAR(40),
+    is_fallback            BOOLEAN NOT NULL DEFAULT FALSE,
+    is_active              BOOLEAN NOT NULL DEFAULT TRUE,
+    organization_id        UUID NOT NULL REFERENCES organizations(id),
+    created_by             UUID,
+    updated_by             UUID,
+    deleted_at             TIMESTAMP,
+    created_at             TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at             TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE quiz_submissions (
+    id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    scenario_id            UUID REFERENCES quiz_scenarios(id) ON DELETE SET NULL,
+    session_token          VARCHAR(120),
+    selected_tags          JSONB NOT NULL DEFAULT '[]'::jsonb,
+    matched_rule_id        UUID REFERENCES quiz_recommendation_rules(id) ON DELETE SET NULL,
+    recommended_service_id UUID REFERENCES services(id) ON DELETE SET NULL,
+    organization_id        UUID NOT NULL REFERENCES organizations(id),
+    created_at             TIMESTAMP NOT NULL DEFAULT NOW()
+);
+```
+
+---
+
 ## Index Penting
 
 ```sql
@@ -671,6 +779,19 @@ CREATE INDEX IF NOT EXISTS idx_visit_notes_org     ON visit_notes(organization_i
 CREATE INDEX IF NOT EXISTS idx_visit_notes_date    ON visit_notes(visit_date DESC) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_visit_notes_doctor  ON visit_notes(doctor_id) WHERE deleted_at IS NULL AND doctor_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_visit_notes_appt    ON visit_notes(appointment_id) WHERE appointment_id IS NOT NULL;
+
+-- Landing, promotions, online booking & Skin Quiz indexes
+CREATE UNIQUE INDEX IF NOT EXISTS idx_services_org_slug_unique        ON services(organization_id, slug) WHERE slug IS NOT NULL AND deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_appointments_booking_code_unique ON appointments(booking_code) WHERE booking_code IS NOT NULL AND deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_promotions_org_code_unique      ON promotions(organization_id, UPPER(promo_code)) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_promotions_window                      ON promotions(organization_id, is_active, starts_at, ends_at) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_quiz_scenarios_org_active              ON quiz_scenarios(organization_id, is_active) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_quiz_questions_org_order               ON quiz_questions(organization_id, is_active, step_order) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_quiz_questions_scenario                ON quiz_questions(scenario_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_quiz_options_question_sort             ON quiz_options(question_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_quiz_rules_org_active                  ON quiz_recommendation_rules(organization_id, is_active, priority) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_quiz_rules_scenario                    ON quiz_recommendation_rules(scenario_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_quiz_submissions_org_created           ON quiz_submissions(organization_id, created_at DESC);
 ```
 
 ---
@@ -685,4 +806,4 @@ CREATE INDEX IF NOT EXISTS idx_visit_notes_appt    ON visit_notes(appointment_id
 
 ---
 
-_Last updated: 2026-08-01_
+_Last updated: 2026-12-05_

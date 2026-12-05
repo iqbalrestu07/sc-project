@@ -1,6 +1,7 @@
 export { HeroSection } from "./HeroSection";
 export { AboutSection } from "./AboutSection";
 export { ServicesSection } from "./ServicesSection";
+export { SkinQuizSection } from "./SkinQuizSection";
 export { PromotionsSection } from "./PromotionsSection";
 export { GallerySection } from "./GallerySection";
 export { TestimonialsSection } from "./TestimonialsSection";
@@ -8,3 +9,7 @@ export { CtaSection } from "./CtaSection";
 export { ContactSection } from "./ContactSection";
 export { LandingHeader } from "./LandingHeader";
 export { LandingFooter } from "./LandingFooter";
+export { BookingModal } from "./BookingModal";
+export { BeforeAfterSlider } from "./BeforeAfterSlider";
+export { ScrollProgressBar } from "./ScrollProgressBar";
+export { MagneticCursorOverlay } from "./MagneticCursorOverlay";

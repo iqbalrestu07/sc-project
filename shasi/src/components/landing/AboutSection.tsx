@@ -1,228 +1,135 @@
-import { useCmsAbout } from "@/hooks/useCmsData";
-import { CheckCircle2, Target, Eye, Heart } from "lucide-react";
 import { motion } from "framer-motion";
-import { RevealText } from "@/components/ui/RevealText";
-
-const MAROON = "#6B0F1A";
-const MAROON_LIGHT = "#8B1A2A";
-const GOLD = "#C9A84C";
-const GOLD_LIGHT = "#E8C870";
-const GOLD_PALE = "#F5E6B5";
-const CREAM = "#FDF8F0";
+import { Eye, Target } from "lucide-react";
+import { useCmsAbout, useCmsGallery } from "@/hooks/useCmsData";
+import { BeforeAfterSlider } from "./BeforeAfterSlider";
 
 export function AboutSection() {
   const { data: about } = useCmsAbout();
+  const { data: gallery } = useCmsGallery();
 
-  const defaultWhyChooseUs = [
-    "Tim ahli bersertifikasi profesional",
-    "Teknologi terkini dan modern",
-    "Rencana perawatan yang dipersonalisasi",
-    "Produk berkualitas premium",
-    "Lingkungan yang nyaman dan mewah",
+  const featuredGallery = gallery && gallery.length > 0 ? gallery[0] : null;
+
+  const defaultPillars = [
+    {
+      title: "Tim Ahli Bersertifikat",
+      desc: "Prosedur diawasi tenaga medis berpengalaman.",
+    },
+    {
+      title: "Teknologi Modern",
+      desc: "Perangkat laser & facial generasi terbaru.",
+    },
+    {
+      title: "Rencana Personal",
+      desc: "Disesuaikan jenis kulit & target hasil Anda.",
+    },
+    {
+      title: "Ruang Privat & Higienis",
+      desc: "Suasana tenang untuk relaksasi maksimal.",
+    },
   ];
 
-  const whyChooseUs = about?.why_choose_us || defaultWhyChooseUs;
-
-  const fadeInVariants: any = {
-    hidden: { opacity: 0, y: 40 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: "easeOut" } }
-  };
-  
-  const staggerContainer: any = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.15 } }
-  };
+  const pillars =
+    about?.why_choose_us && about.why_choose_us.length > 0
+      ? about.why_choose_us.slice(0, 4).map((text, idx) => ({
+          title: text,
+          desc: defaultPillars[idx]?.desc || "Standar pelayanan estetika klinis terbaik.",
+        }))
+      : defaultPillars;
 
   return (
-    <section id="about" className="py-20 relative overflow-hidden" style={{ background: CREAM }}>
-      {/* Decorative maroon accent top */}
-      <div
-        className="absolute top-0 left-0 right-0 h-1"
-        style={{ background: `linear-gradient(to right, ${MAROON}, ${GOLD}, ${MAROON})` }}
-      />
-
-      <div className="container mx-auto px-4">
-        {/* Section header */}
-        <motion.div 
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          variants={fadeInVariants}
-          className="text-center mb-16"
-        >
-          <span
-            className="text-sm font-semibold uppercase tracking-[0.2em]"
-            style={{ color: GOLD }}
-          >
-            ✦ Tentang Kami ✦
-          </span>
-          <h2
-            className="text-3xl md:text-4xl font-bold mt-3 mb-0"
-            style={{ color: MAROON }}
-          >
-            <RevealText text={about?.title || "Tentang Shasi Beauty Care"} />
-          </h2>
-          {/* Gold underline */}
-          <div className="flex items-center justify-center mt-3">
-            <div className="h-0.5 w-20" style={{ background: `linear-gradient(to right, transparent, ${GOLD}, transparent)` }} />
-          </div>
-        </motion.div>
-
-        {/* Image + Introduction */}
-        <div className="grid md:grid-cols-2 gap-12 items-center mb-16">
-          {about?.image_url && (
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, x: -30 }}
-              whileInView={{ opacity: 1, scale: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-              className="order-2 md:order-1"
-            >
-              <div
-                className="relative"
-                style={{
-                  padding: "6px",
-                  background: `linear-gradient(135deg, ${GOLD} 0%, ${MAROON} 50%, ${GOLD} 100%)`,
-                  borderRadius: "18px",
-                }}
-              >
-                <img
-                  src={about.image_url}
-                  alt="Shasi Beauty Care Clinic"
-                  className="w-full h-80 object-cover rounded-2xl"
-                />
-              </div>
-            </motion.div>
-          )}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className={`${about?.image_url ? "order-1 md:order-2" : "md:col-span-2 max-w-3xl mx-auto text-center"}`}
-          >
-            <p
-              className="text-lg leading-relaxed"
-              style={{ color: "#4a3028" }}
-            >
-              {about?.introduction ||
-                "Shasi Beauty Care adalah klinik estetika premium yang berdedikasi untuk meningkatkan kecantikan alami Anda melalui perawatan canggih dan pelayanan yang dipersonalisasi."}
-            </p>
-          </motion.div>
-        </div>
-
-        {/* Vision & Mission */}
-        <div className="grid md:grid-cols-2 gap-8 mb-16">
-          {about?.vision && (
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeInVariants}
-              whileHover={{ y: -5, boxShadow: `0 15px 30px rgba(107,15,26,0.08)` }}
-              className="p-8 rounded-2xl transition-all"
-              style={{
-                background: `linear-gradient(135deg, rgba(107,15,26,0.05) 0%, rgba(201,168,76,0.08) 100%)`,
-                border: `1px solid rgba(201,168,76,0.25)`,
-              }}
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center"
-                  style={{ background: `linear-gradient(135deg, ${MAROON} 0%, ${MAROON_LIGHT} 100%)` }}
-                >
-                  <Eye className="w-6 h-6" style={{ color: GOLD_LIGHT }} />
-                </div>
-                <h3 className="text-xl font-semibold" style={{ color: MAROON }}>
-                  Visi Kami
-                </h3>
-              </div>
-              <p className="leading-relaxed" style={{ color: "#5a3a32" }}>
-                {about.vision}
-              </p>
-            </motion.div>
-          )}
-
-          {about?.mission && (
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              whileHover={{ y: -5, boxShadow: `0 15px 30px rgba(107,15,26,0.08)` }}
-              className="p-8 rounded-2xl transition-all"
-              style={{
-                background: `linear-gradient(135deg, rgba(201,168,76,0.08) 0%, rgba(107,15,26,0.05) 100%)`,
-                border: `1px solid rgba(201,168,76,0.25)`,
-              }}
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center"
-                  style={{ background: `linear-gradient(135deg, ${GOLD} 0%, ${GOLD_LIGHT} 100%)` }}
-                >
-                  <Target className="w-6 h-6" style={{ color: MAROON }} />
-                </div>
-                <h3 className="text-xl font-semibold" style={{ color: MAROON }}>
-                  Misi Kami
-                </h3>
-              </div>
-              <p className="leading-relaxed" style={{ color: "#5a3a32" }}>
-                {about.mission}
-              </p>
-            </motion.div>
-          )}
-        </div>
-
-        {/* Why Choose Us */}
+    <section id="about" className="py-20 lg:py-28 bg-cream-100 relative">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8 }}
-          className="p-8 md:p-12 rounded-3xl"
-          style={{
-            background: `linear-gradient(135deg, ${MAROON} 0%, #4A0A12 100%)`,
-            boxShadow: `0 20px 60px rgba(107,15,26,0.3)`,
-          }}
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.7, ease: "easeOut" }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center"
         >
-          <div className="flex items-center gap-3 mb-8 justify-center">
-            <Heart className="w-5 h-5" style={{ color: GOLD }} />
-            <h3 className="text-2xl font-semibold" style={{ color: GOLD_PALE }}>
-              Mengapa Memilih Shasi Beauty Care
-            </h3>
-            <Heart className="w-5 h-5" style={{ color: GOLD }} />
+          {/* Left Editorial Story + Pillars */}
+          <div className="lg:col-span-6 space-y-5">
+            <span className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-700 block">
+              ✦ Tentang Shasi Beauty Care ✦
+            </span>
+            <h2 className="font-serif text-3xl sm:text-5xl font-semibold text-burgundy-800 leading-tight">
+              {about?.title || "Presisi Klinis dalam Balutan Kenyamanan Eksklusif"}
+            </h2>
+            <p className="text-burgundy-950/80 text-base leading-relaxed">
+              {about?.introduction ||
+                "Setiap kulit memiliki cerita dan kebutuhan yang unik. Di Shasi Beauty Care, tim dokter dan terapis bersertifikat kami memadukan analisis kulit mendalam dengan teknologi estetika terkini untuk hasil yang tampak alami dan tahan lama."}
+            </p>
+
+            {/* Pillar Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+              {pillars.map((pillar, idx) => (
+                <div
+                  key={pillar.title}
+                  className="flex items-start gap-3 bg-cream-50 p-3.5 rounded-2xl border border-cream-300/80"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 font-bold text-xs">
+                    {String(idx + 1).padStart(2, "0")}
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-burgundy-950">{pillar.title}</h4>
+                    <p className="text-xs text-burgundy-800/75 mt-0.5">{pillar.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Compact Vision & Mission if configured in CMS */}
+            {(about?.vision || about?.mission) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+                {about.vision && (
+                  <div className="p-4 rounded-2xl bg-cream-50 border border-gold-500/25">
+                    <div className="flex items-center gap-2 text-burgundy-800 font-semibold text-xs uppercase tracking-wider mb-1.5">
+                      <Eye className="w-4 h-4 text-gold-600" />
+                      <span>Visi Kami</span>
+                    </div>
+                    <p className="text-xs text-burgundy-950/75 leading-relaxed">{about.vision}</p>
+                  </div>
+                )}
+                {about.mission && (
+                  <div className="p-4 rounded-2xl bg-cream-50 border border-gold-500/25">
+                    <div className="flex items-center gap-2 text-burgundy-800 font-semibold text-xs uppercase tracking-wider mb-1.5">
+                      <Target className="w-4 h-4 text-gold-600" />
+                      <span>Misi Kami</span>
+                    </div>
+                    <p className="text-xs text-burgundy-950/75 leading-relaxed">{about.mission}</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          <motion.div 
-            variants={staggerContainer}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"
-          >
-            {whyChooseUs.map((item, index) => (
-              <motion.div
-                variants={fadeInVariants}
-                key={index}
-                className="flex items-center gap-3 p-4 rounded-xl transition-all duration-200 hover:scale-[1.02]"
-                style={{
-                  background: "rgba(245, 230, 181, 0.08)",
-                  border: "1px solid rgba(201, 168, 76, 0.2)",
-                }}
-              >
-                <CheckCircle2 className="w-5 h-5 flex-shrink-0" style={{ color: GOLD }} />
-                <span style={{ color: GOLD_PALE }}>{item}</span>
-              </motion.div>
-            ))}
-          </motion.div>
+
+          {/* Right Interactive Before & After Comparison Slider */}
+          <div className="lg:col-span-6">
+            <div className="bg-cream-50 border border-cream-300 rounded-3xl p-5 sm:p-6 shadow-luxury">
+              <div className="flex items-center justify-between mb-4 gap-3">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-gold-700">
+                    Simulasi &amp; Hasil Perawatan
+                  </span>
+                  <h3 className="font-serif text-2xl font-semibold text-burgundy-900">
+                    {featuredGallery?.caption || "Laser Rejuvenation & Glow"}
+                  </h3>
+                </div>
+                <span className="text-xs text-burgundy-800/70 bg-cream-200 px-3 py-1 rounded-full font-medium shrink-0">
+                  ↔ Geser Pembanding
+                </span>
+              </div>
+
+              <BeforeAfterSlider
+                beforeImageUrl={featuredGallery?.before_image_url}
+                afterImageUrl={featuredGallery?.after_image_url}
+                beforeLabel="SEBELUM PERAWATAN"
+                afterLabel="SESUDAH PERAWATAN"
+                caption={featuredGallery?.caption}
+              />
+            </div>
+          </div>
         </motion.div>
       </div>
-
-      {/* Decorative bottom */}
-      <div
-        className="absolute bottom-0 left-0 right-0 h-1"
-        style={{ background: `linear-gradient(to right, ${MAROON}, ${GOLD}, ${MAROON})` }}
-      />
     </section>
   );
 }

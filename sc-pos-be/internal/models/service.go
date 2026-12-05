@@ -25,12 +25,35 @@ type Service struct {
 	OfferingPrice  *float64         `json:"offering_price,omitempty" db:"offering_price"`
 	RequiresDoctor bool             `json:"requires_doctor" db:"requires_doctor"`
 	IsActive       bool             `json:"is_active" db:"is_active"`
+	Slug           *string          `json:"slug,omitempty" db:"slug"`
+	Subtitle       *string          `json:"subtitle,omitempty" db:"subtitle"`
+	LandingCategory *string         `json:"landing_category,omitempty" db:"landing_category"`
+	IconKey        *string          `json:"icon_key,omitempty" db:"icon_key"`
+	IsFeatured     bool             `json:"is_featured" db:"is_featured"`
+	ShowOnLanding  bool             `json:"show_on_landing" db:"show_on_landing"`
+	SortOrder      int              `json:"sort_order" db:"sort_order"`
 	CreatedBy      *string          `json:"created_by,omitempty" db:"created_by"`
 	UpdatedBy      *string          `json:"updated_by,omitempty" db:"updated_by"`
 	DeletedAt      *time.Time       `json:"deleted_at,omitempty" db:"deleted_at"`
 	CreatedAt      time.Time        `json:"created_at" db:"created_at"`
 	UpdatedAt      time.Time        `json:"updated_at" db:"updated_at"`
 	Category       *ServiceCategory `json:"category,omitempty" db:"-"`
+}
+
+// PublicLandingService exposes clinic service metadata for the public landing page
+// without exposing internal pricing fields.
+type PublicLandingService struct {
+	ID              string  `json:"id"`
+	Slug            *string `json:"slug,omitempty"`
+	Name            string  `json:"name"`
+	Subtitle        *string `json:"subtitle,omitempty"`
+	LandingCategory *string `json:"landing_category,omitempty"`
+	CategoryName    *string `json:"category_name,omitempty"`
+	Description     *string `json:"description,omitempty"`
+	DurationMinutes int     `json:"duration_minutes"`
+	IconKey         *string `json:"icon_key,omitempty"`
+	IsFeatured      bool    `json:"is_featured"`
+	SortOrder       int     `json:"sort_order"`
 }
 
 // ServiceCategory represents service categories

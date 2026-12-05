@@ -15,7 +15,7 @@ export const useOmniChat = (conversationId?: string) => {
     queryKey: ['omni_conversations', activeOrg?.id],
     queryFn: async () => {
       const { data } = await apiClient.get<{ data: OmniConversation[] }>(API_ENDPOINTS.OMNI.CONVERSATIONS);
-      return data.data;
+      return data ?? [];
     },
     enabled: !!activeOrg?.id,
   });
@@ -24,7 +24,7 @@ export const useOmniChat = (conversationId?: string) => {
     queryKey: ['omni_messages', conversationId],
     queryFn: async () => {
       const { data } = await apiClient.get<{ data: OmniMessage[] }>(API_ENDPOINTS.OMNI.MESSAGES(conversationId!));
-      return data.data.reverse(); // Reverse to get chronological order if API sends descending
+      return [...(data ?? [])].reverse(); // Reverse to get chronological order if API sends descending
     },
     enabled: !!conversationId,
   });
@@ -36,7 +36,7 @@ export const useOmniChat = (conversationId?: string) => {
         content,
         content_type: contentType,
       });
-      return data.data;
+      return data;
     },
     onSuccess: (newMessage) => {
       queryClient.setQueryData(['omni_messages', conversationId], (old: OmniMessage[] | undefined) => {

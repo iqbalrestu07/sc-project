@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { ImageUpload } from "@/components/cms";
+import { ImageUpload, PromotionsTab, SkinQuizBuilderTab } from "@/components/cms";
 import { 
   Sparkles, 
   Info, 
@@ -27,9 +27,10 @@ import {
   Trash2,
   Loader2,
   Images,
-  Pencil
+  Pencil,
+  Wand2
 } from "lucide-react";
-import type { CmsHero, CmsAbout, CmsCta, CmsContact, CmsPromotion, CmsTestimonial, CmsServiceOverview, CmsGallery } from "@/types/cms";
+import type { CmsHero, CmsAbout, CmsCta, CmsContact, CmsTestimonial, CmsServiceOverview, CmsGallery } from "@/types/cms";
 
 export default function CmsManagement() {
   const { toast } = useToast();
@@ -82,17 +83,6 @@ export default function CmsManagement() {
     },
   });
 
-  const { data: promotions } = useQuery({
-    queryKey: ["cms-promotions-admin", activeOrg?.slug],
-    queryFn: async () => {
-      const res = await apiClient.get<ApiResponse<CmsPromotion[]>>(
-        API_ENDPOINTS.CMS.PAGE_DETAIL("promotions"),
-        publicOrgParams
-      );
-      return res.data || [];
-    },
-  });
-
   const { data: testimonials } = useQuery({
     queryKey: ["cms-testimonials-admin", activeOrg?.slug],
     queryFn: async () => {
@@ -131,19 +121,9 @@ export default function CmsManagement() {
   const [aboutForm, setAboutForm] = useState<Partial<CmsAbout>>({});
   const [ctaForm, setCtaForm] = useState<Partial<CmsCta>>({});
   const [contactForm, setContactForm] = useState<Partial<CmsContact>>({});
-  const [promotionDialogOpen, setPromotionDialogOpen] = useState(false);
   const [galleryDialogOpen, setGalleryDialogOpen] = useState(false);
   const [serviceDialogOpen, setServiceDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<CmsServiceOverview | null>(null);
-  const [newPromotion, setNewPromotion] = useState({
-    title: "",
-    description: "",
-    start_date: "",
-    end_date: "",
-    terms_conditions: "",
-    banner_image_url: null as string | null,
-    is_active: true,
-  });
   const [newGalleryItem, setNewGalleryItem] = useState({
     before_image_url: "",
     after_image_url: "",
@@ -227,80 +207,6 @@ export default function CmsManagement() {
       queryClient.invalidateQueries({ queryKey: ["cms-contact-admin"] });
       queryClient.invalidateQueries({ queryKey: ["cms-contact"] });
       toast({ title: "Contact info updated!" });
-    },
-    onError: (error) => {
-      toast({ variant: "destructive", title: "Error", description: error.message });
-    },
-  });
-
-  const deletePromotion = useMutation({
-    mutationFn: async (id: string) => {
-      const currentPromos = queryClient.getQueryData<CmsPromotion[]>(["cms-promotions-admin"]) || promotions || [];
-      const updatedPromos = currentPromos.filter((p) => p.id !== id);
-      await apiClient.put(
-        API_ENDPOINTS.CMS.PAGE_UPDATE("promotions"),
-        updatedPromos
-      );
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["cms-promotions-admin"] });
-      queryClient.invalidateQueries({ queryKey: ["cms-promotions"] });
-      toast({ title: "Promotion deleted!" });
-    },
-    onError: (error) => {
-      toast({ variant: "destructive", title: "Error", description: error.message });
-    },
-  });
-
-  const togglePromotion = useMutation({
-    mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
-      const currentPromos = queryClient.getQueryData<CmsPromotion[]>(["cms-promotions-admin"]) || promotions || [];
-      const updatedPromos = currentPromos.map((p) => 
-        p.id === id ? { ...p, is_active, updated_at: new Date().toISOString() } : p
-      );
-      await apiClient.put(
-        API_ENDPOINTS.CMS.PAGE_UPDATE("promotions"),
-        updatedPromos
-      );
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["cms-promotions-admin"] });
-      queryClient.invalidateQueries({ queryKey: ["cms-promotions"] });
-    },
-    onError: (error) => {
-      toast({ variant: "destructive", title: "Error", description: error.message });
-    },
-  });
-
-  const createPromotion = useMutation({
-    mutationFn: async (data: Omit<CmsPromotion, "id" | "created_at" | "updated_at">) => {
-      const currentPromos = queryClient.getQueryData<CmsPromotion[]>(["cms-promotions-admin"]) || promotions || [];
-      const newPromo: CmsPromotion = {
-        ...data,
-        id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      const updatedPromos = [newPromo, ...currentPromos];
-      await apiClient.put(
-        API_ENDPOINTS.CMS.PAGE_UPDATE("promotions"),
-        updatedPromos
-      );
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["cms-promotions-admin"] });
-      queryClient.invalidateQueries({ queryKey: ["cms-promotions"] });
-      setPromotionDialogOpen(false);
-      setNewPromotion({
-        title: "",
-        description: "",
-        start_date: "",
-        end_date: "",
-        terms_conditions: "",
-        banner_image_url: null,
-        is_active: true,
-      });
-      toast({ title: "Promotion created!" });
     },
     onError: (error) => {
       toast({ variant: "destructive", title: "Error", description: error.message });
@@ -509,6 +415,10 @@ export default function CmsManagement() {
             <Percent className="h-4 w-4" />
             Promotions
           </TabsTrigger>
+          <TabsTrigger value="skin-quiz" className="gap-2">
+            <Wand2 className="h-4 w-4" />
+            Skin Quiz
+          </TabsTrigger>
           <TabsTrigger value="gallery" className="gap-2">
             <Images className="h-4 w-4" />
             Gallery
@@ -571,6 +481,67 @@ export default function CmsManagement() {
                     onChange={(e) => setHeroForm({ ...heroForm, whatsapp_url: e.target.value })}
                     placeholder="https://wa.me/6282123523139"
                   />
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Google Review Rating</Label>
+                    <Input
+                      value={heroForm.google_rating ?? hero?.google_rating ?? ""}
+                      onChange={(e) => setHeroForm({ ...heroForm, google_rating: e.target.value })}
+                      placeholder="4.9 / 5.0"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Google Review Count Label</Label>
+                    <Input
+                      value={heroForm.google_review_count ?? hero?.google_review_count ?? ""}
+                      onChange={(e) => setHeroForm({ ...heroForm, google_review_count: e.target.value })}
+                      placeholder="Berdasarkan 167 ulasan Google Maps"
+                    />
+                  </div>
+                </div>
+                <div className="rounded-lg border p-4 space-y-3 bg-muted/20">
+                  <div>
+                    <p className="text-sm font-semibold">Google Ads &amp; Analytics Tracking</p>
+                    <p className="text-xs text-muted-foreground">
+                      Aktif hanya pada Landing Page publik. Kosongkan jika sudah diset di env Vite.
+                    </p>
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    <div className="space-y-1.5">
+                      <Label>Google Tag ID (gtag.js)</Label>
+                      <Input
+                        value={heroForm.google_tag_id ?? hero?.google_tag_id ?? ""}
+                        onChange={(e) => setHeroForm({ ...heroForm, google_tag_id: e.target.value })}
+                        placeholder="AW-XXXXXXXXXX / G-XXXX"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Google Tag Manager (GTM)</Label>
+                      <Input
+                        value={heroForm.gtm_id ?? hero?.gtm_id ?? ""}
+                        onChange={(e) => setHeroForm({ ...heroForm, gtm_id: e.target.value })}
+                        placeholder="GTM-XXXXXXX"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Ads Conversion Label</Label>
+                      <Input
+                        value={
+                          heroForm.google_ads_conversion_label ??
+                          hero?.google_ads_conversion_label ??
+                          ""
+                        }
+                        onChange={(e) =>
+                          setHeroForm({
+                            ...heroForm,
+                            google_ads_conversion_label: e.target.value,
+                          })
+                        }
+                        placeholder="AbCdEfGhIjK..."
+                      />
+                    </div>
+                  </div>
                 </div>
                 <ImageUpload
                   value={heroForm.background_image_url ?? hero?.background_image_url ?? null}
@@ -790,132 +761,14 @@ export default function CmsManagement() {
           </Card>
         </TabsContent>
 
-        {/* Promotions */}
+        {/* Promotions (Database-backed with promo codes) */}
         <TabsContent value="promotions">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Monthly Promotions</CardTitle>
-                <CardDescription>Manage your promotional offers</CardDescription>
-              </div>
-              <Dialog open={promotionDialogOpen} onOpenChange={setPromotionDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Promotion
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[600px] max-h-[90vh]">
-                  <DialogHeader>
-                    <DialogTitle>Add New Promotion</DialogTitle>
-                    <DialogDescription>Create a new monthly promotion for your landing page</DialogDescription>
-                  </DialogHeader>
-                  <ScrollArea className="max-h-[60vh]">
-                    <div className="grid gap-4 py-4 pr-4">
-                      <ImageUpload
-                        value={newPromotion.banner_image_url}
-                        onChange={(url) => setNewPromotion({ ...newPromotion, banner_image_url: url })}
-                        label="Promotion Banner Image"
-                        folder="promotions"
-                      />
-                      <div className="space-y-2">
-                        <Label>Promotion Title *</Label>
-                        <Input
-                          value={newPromotion.title}
-                          onChange={(e) => setNewPromotion({ ...newPromotion, title: e.target.value })}
-                          placeholder="e.g. February Special - 50% Off Facial"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Description</Label>
-                        <Textarea
-                          value={newPromotion.description}
-                          onChange={(e) => setNewPromotion({ ...newPromotion, description: e.target.value })}
-                          placeholder="Describe your promotional offer..."
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label>Start Date *</Label>
-                          <Input
-                            type="date"
-                            value={newPromotion.start_date}
-                            onChange={(e) => setNewPromotion({ ...newPromotion, start_date: e.target.value })}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>End Date *</Label>
-                          <Input
-                            type="date"
-                            value={newPromotion.end_date}
-                            onChange={(e) => setNewPromotion({ ...newPromotion, end_date: e.target.value })}
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Terms & Conditions</Label>
-                        <Input
-                          value={newPromotion.terms_conditions}
-                          onChange={(e) => setNewPromotion({ ...newPromotion, terms_conditions: e.target.value })}
-                          placeholder="e.g. Valid for new customers only"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <Label>Active</Label>
-                        <Switch
-                          checked={newPromotion.is_active}
-                          onCheckedChange={(checked) => setNewPromotion({ ...newPromotion, is_active: checked })}
-                        />
-                      </div>
-                    </div>
-                  </ScrollArea>
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setPromotionDialogOpen(false)}>Cancel</Button>
-                    <Button 
-                      onClick={() => createPromotion.mutate(newPromotion)}
-                      disabled={createPromotion.isPending || !newPromotion.title || !newPromotion.start_date || !newPromotion.end_date}
-                    >
-                      {createPromotion.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                      Create Promotion
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </CardHeader>
-            <CardContent>
-              {promotions && promotions.length > 0 ? (
-                <div className="space-y-4">
-                  {promotions.map((promo) => (
-                    <div key={promo.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div>
-                        <h4 className="font-medium">{promo.title}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {promo.start_date} - {promo.end_date}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Switch 
-                          checked={promo.is_active} 
-                          onCheckedChange={(checked) => togglePromotion.mutate({ id: promo.id, is_active: checked })}
-                        />
-                        <Button 
-                          variant="ghost" 
-                          size="icon"
-                          onClick={() => deletePromotion.mutate(promo.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-muted-foreground text-center py-8">
-                  No promotions yet. Add your first monthly promotion!
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          <PromotionsTab />
+        </TabsContent>
+
+        {/* Skin Quiz Builder & Analytics */}
+        <TabsContent value="skin-quiz">
+          <SkinQuizBuilderTab />
         </TabsContent>
 
         {/* Gallery */}

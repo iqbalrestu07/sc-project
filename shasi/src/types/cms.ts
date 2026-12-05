@@ -1,3 +1,8 @@
+export interface CmsHeroMetric {
+  value: string;
+  label: string;
+}
+
 export interface CmsHero {
   id: string;
   tagline: string;
@@ -6,6 +11,12 @@ export interface CmsHero {
   cta_secondary_text: string;
   whatsapp_url: string;
   background_image_url: string | null;
+  trust_metrics?: CmsHeroMetric[];
+  google_rating?: string;
+  google_review_count?: string;
+  google_tag_id?: string;
+  gtm_id?: string;
+  google_ads_conversion_label?: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -66,6 +77,8 @@ export interface CmsTestimonial {
   testimonial_text: string;
   rating: number | null;
   patient_photo_url: string | null;
+  service_category?: string | null;
+  location_label?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

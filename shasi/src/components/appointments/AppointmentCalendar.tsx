@@ -175,11 +175,17 @@ export function AppointmentCalendar({
                                 )}
                                 onClick={() => onEditAppointment(apt)}
                               >
-                                <div className="font-medium truncate">
-                                  {apt.patient?.full_name}
+                                <div className="font-medium truncate flex items-center justify-between gap-1">
+                                  <span className="truncate">{apt.patient?.full_name}</span>
+                                  {apt.source === "online_booking" && (
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-700 text-white shrink-0">
+                                      Online
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-xs opacity-80 truncate">
                                   {apt.service?.name}
+                                  {apt.booking_code ? ` • ${apt.booking_code}` : ""}
                                 </div>
                                 <div className="flex items-center gap-1 mt-1 opacity-70">
                                   <Clock className="h-3 w-3" />

@@ -27,7 +27,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { MoreHorizontal, Pencil, Trash2, Clock, Stethoscope, Eye } from "lucide-react";
-import { useDeleteService } from "@/hooks/useServices";
+import { Switch } from "@/components/ui/switch";
+import { useDeleteService, useUpdateService } from "@/hooks/useServices";
 import { ServiceDetailDialog } from "@/components/services/ServiceDetailDialog";
 
 interface ServiceListProps {
@@ -38,8 +39,45 @@ interface ServiceListProps {
 
 export function ServiceList({ services, onEdit, isLoading }: ServiceListProps) {
   const deleteService = useDeleteService();
+  const updateService = useUpdateService();
   const [serviceToDelete, setServiceToDelete] = useState<Service | null>(null);
   const [viewService, setViewService] = useState<Service | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  const handleToggleLanding = async (service: Service, checked: boolean) => {
+    setTogglingId(service.id);
+    try {
+      await updateService.mutateAsync({
+        id: service.id,
+        data: {
+          name: service.name,
+          category_id: service.category_id ?? undefined,
+          description: service.description ?? undefined,
+          duration_minutes: service.duration_minutes,
+          base_price: service.base_price,
+          doctor_commission_type: service.doctor_commission_type,
+          doctor_commission_value: service.doctor_commission_value,
+          therapist_commission_type: service.therapist_commission_type,
+          therapist_commission_value: service.therapist_commission_value,
+          doctor_offering_commission_type: service.doctor_offering_commission_type ?? null,
+          doctor_offering_commission_value: service.doctor_offering_commission_value ?? null,
+          therapist_offering_commission_type: service.therapist_offering_commission_type ?? null,
+          therapist_offering_commission_value: service.therapist_offering_commission_value ?? null,
+          offering_price: service.offering_price ?? null,
+          requires_doctor: service.requires_doctor,
+          slug: service.slug ?? null,
+          subtitle: service.subtitle ?? null,
+          landing_category: service.landing_category ?? null,
+          icon_key: service.icon_key ?? null,
+          is_featured: service.is_featured ?? false,
+          show_on_landing: checked,
+          sort_order: service.sort_order ?? 0,
+        },
+      });
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -85,6 +123,7 @@ export function ServiceList({ services, onEdit, isLoading }: ServiceListProps) {
               <TableHead>Price</TableHead>
               <TableHead className="hidden lg:table-cell">Doctor Comm.</TableHead>
               <TableHead className="hidden lg:table-cell">Therapist Comm.</TableHead>
+              <TableHead>Landing Catalog</TableHead>
               <TableHead className="w-[80px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -134,6 +173,14 @@ export function ServiceList({ services, onEdit, isLoading }: ServiceListProps) {
                 </TableCell>
                 <TableCell className="hidden lg:table-cell text-sm">
                   {formatCommission(service.therapist_commission_type, service.therapist_commission_value)}
+                </TableCell>
+                <TableCell>
+                  <Switch
+                    checked={Boolean(service.show_on_landing)}
+                    disabled={togglingId === service.id}
+                    onCheckedChange={(checked) => handleToggleLanding(service, checked)}
+                    aria-label={`Tampilkan ${service.name} di Landing Page Catalog`}
+                  />
                 </TableCell>
                 <TableCell>
                   <DropdownMenu>

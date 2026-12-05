@@ -1,165 +1,140 @@
-import { useCmsTestimonials } from "@/hooks/useCmsData";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Star, Quote } from "lucide-react";
-
-const MAROON = "#6B0F1A";
-const MAROON_DARK = "#3D0610";
-const GOLD = "#C9A84C";
-const GOLD_LIGHT = "#E8C870";
-const GOLD_PALE = "#F5E6B5";
+import { useCmsHero, useCmsTestimonials } from "@/hooks/useCmsData";
+import { TiltCard } from "./TiltCard";
 
 export function TestimonialsSection() {
   const { data: testimonials } = useCmsTestimonials();
+  const { data: hero } = useCmsHero();
 
   const defaultTestimonials = [
     {
       id: "1",
-      patient_name: "Sarah W.",
+      patient_name: "Anisa Nurhaliza",
       testimonial_text:
-        "Hasil yang luar biasa! Stafnya profesional dan membuat saya merasa nyaman sepanjang proses perawatan.",
+        "Hasil yang luar biasa! Stafnya profesional dan membuat saya merasa nyaman sepanjang proses perawatan. Wajah langsung terasa segar dan kenyal.",
       rating: 5,
       patient_photo_url: null,
+      service_category: "Perawatan Wajah",
+      location_label: "Klien Terverifikasi",
     },
     {
       id: "2",
-      patient_name: "Diana K.",
+      patient_name: "Dinda Rahmawati",
       testimonial_text:
-        "Sudah 2 tahun saya datang ke sini dan kualitas pelayanannya selalu excellent. Sangat direkomendasikan!",
+        "Sudah 2 tahun saya datang ke sini dan kualitas pelayanannya selalu excellent. Dokternya komunikatif dan hasilnya sangat memuaskan!",
       rating: 5,
       patient_photo_url: null,
+      service_category: "Perawatan Laser",
+      location_label: "Member Setia",
     },
     {
       id: "3",
-      patient_name: "Lisa A.",
+      patient_name: "Maya Permatasari",
       testimonial_text:
-        "Klinik estetika terbaik di kota. Mereka benar-benar mengerti kebutuhan setiap klien dan memberikan hasil yang menakjubkan.",
+        "Klinik estetika terbaik di kota. Mereka benar-benar mengerti kebutuhan setiap klien dan memberikan hasil yang menakjubkan tanpa terasa berlebihan.",
       rating: 5,
       patient_photo_url: null,
+      service_category: "Solusi Anti-Penuaan",
+      location_label: "Klien Terverifikasi",
     },
   ];
 
   const displayTestimonials =
     testimonials && testimonials.length > 0 ? testimonials : defaultTestimonials;
 
+  const googleRating = hero?.google_rating || "4.9 / 5.0";
+  const googleCount = hero?.google_review_count || "Berdasarkan 167 ulasan Google Maps";
+
+  const getInitials = (name: string) =>
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || "")
+      .join("");
+
   return (
     <section
       id="testimonials"
-      className="py-20 relative overflow-hidden"
-      style={{
-        background: `linear-gradient(180deg, #FDF8F0 0%, #F5EAD8 100%)`,
-      }}
+      className="py-20 lg:py-24 bg-cream-200/50 border-t border-cream-300/70"
     >
-      {/* Subtle maroon watermark */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: `radial-gradient(ellipse at 80% 50%, rgba(107,15,26,0.05) 0%, transparent 60%)`,
-        }}
-      />
-
-      <div className="container mx-auto px-4 relative z-10">
-        {/* Section header */}
-        <div className="text-center mb-16">
-          <span
-            className="text-sm font-semibold uppercase tracking-[0.2em]"
-            style={{ color: GOLD }}
-          >
-            ✦ Testimoni ✦
-          </span>
-          <h2
-            className="text-3xl md:text-4xl font-bold mt-3 mb-4"
-            style={{ color: MAROON }}
-          >
-            Apa Kata Klien Kami
-          </h2>
-          <div className="flex items-center justify-center mb-4">
-            <div
-              className="h-0.5 w-20"
-              style={{
-                background: `linear-gradient(to right, transparent, ${GOLD}, transparent)`,
-              }}
-            />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-700 block mb-2">
+              ✦ Testimoni Klien ✦
+            </span>
+            <h2 className="font-serif text-3xl sm:text-5xl font-semibold text-burgundy-800">
+              Apa Kata Klien Kami
+            </h2>
+            <p className="text-burgundy-950/75 text-sm sm:text-base mt-2 max-w-xl">
+              Cerita nyata dari klien yang telah merasakan kenyamanan dan hasil perawatan di Shasi
+              Beauty Care.
+            </p>
           </div>
-          <p className="max-w-2xl mx-auto" style={{ color: "#6b4c40" }}>
-            Cerita nyata dari klien nyata yang telah merasakan perawatan kami.
-          </p>
+
+          <div className="inline-flex items-center gap-3.5 bg-cream-50 border border-cream-300 px-5 py-3.5 rounded-2xl shadow-sm self-start md:self-auto">
+            <div className="w-10 h-10 rounded-full bg-burgundy-800 text-gold-400 flex items-center justify-center font-bold text-sm">
+              G
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-burgundy-950 text-sm">{googleRating}</span>
+                <span className="text-gold-500 text-sm">★★★★★</span>
+              </div>
+              <p className="text-xs text-burgundy-800/75">{googleCount}</p>
+            </div>
+          </div>
         </div>
 
-        {/* Testimonials grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {displayTestimonials.map((testimonial, idx) => (
-            <div
-              key={testimonial.id}
-              className="relative p-6 rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
-              style={{
-                background: "#fff",
-                border: `1px solid rgba(201,168,76,0.2)`,
-                boxShadow: `0 4px 20px rgba(107,15,26,0.08)`,
-              }}
-            >
-              {/* Gold quote icon */}
-              <Quote
-                className="w-8 h-8 mb-4"
-                style={{ color: `rgba(201,168,76,0.4)` }}
-              />
-
-              {/* Stars */}
-              {testimonial.rating && (
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className="w-4 h-4"
-                      style={{
-                        color: i < testimonial.rating! ? GOLD : "#e5e7eb",
-                        fill: i < testimonial.rating! ? GOLD : "#e5e7eb",
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Testimonial text */}
-              <p
-                className="italic leading-relaxed mb-6 text-sm"
-                style={{ color: "#5a3a32" }}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+          {displayTestimonials.map((testimonial) => {
+            const stars = testimonial.rating || 5;
+            return (
+              <TiltCard
+                key={testimonial.id}
+                maxTilt={6}
+                hoverScale={1.01}
+                className="bg-cream-50 border border-cream-300/90 rounded-3xl p-7 shadow-luxury flex flex-col justify-between"
               >
-                "{testimonial.testimonial_text}"
-              </p>
-
-              {/* Gold separator */}
-              <div
-                className="w-full h-px mb-4"
-                style={{
-                  background: `linear-gradient(to right, ${GOLD}40, transparent)`,
-                }}
-              />
-
-              {/* Author */}
-              <div className="flex items-center gap-3">
-                <Avatar className="w-10 h-10">
-                  <AvatarImage src={testimonial.patient_photo_url || undefined} />
-                  <AvatarFallback
-                    style={{
-                      background: `linear-gradient(135deg, ${MAROON} 0%, #8B1A2A 100%)`,
-                      color: GOLD_LIGHT,
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {testimonial.patient_name.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
                 <div>
-                  <p className="font-semibold text-sm" style={{ color: MAROON }}>
-                    {testimonial.patient_name}
-                  </p>
-                  <p className="text-xs" style={{ color: GOLD }}>
-                    Klien Terverifikasi ✓
+                  <div className="flex items-center justify-between mb-5 gap-2">
+                    <div className="flex text-gold-500 text-base tracking-wider">
+                      {"★".repeat(Math.min(5, Math.max(1, stars)))}
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-burgundy-800/10 text-burgundy-800 text-[11px] font-semibold">
+                      {testimonial.service_category || "Klien Klinik"}
+                    </span>
+                  </div>
+                  <p className="text-burgundy-950/85 text-sm sm:text-base leading-relaxed italic">
+                    &ldquo;{testimonial.testimonial_text}&rdquo;
                   </p>
                 </div>
-              </div>
-            </div>
-          ))}
+
+                <div className="mt-6 pt-5 border-t border-cream-200 flex items-center gap-3.5">
+                  <Avatar className="w-11 h-11 border border-gold-500/40">
+                    {testimonial.patient_photo_url && (
+                      <AvatarImage
+                        src={testimonial.patient_photo_url}
+                        alt={testimonial.patient_name}
+                      />
+                    )}
+                    <AvatarFallback className="bg-burgundy-800 text-gold-300 font-serif font-bold text-base">
+                      {getInitials(testimonial.patient_name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <h4 className="font-semibold text-sm text-burgundy-950">
+                      {testimonial.patient_name}
+                    </h4>
+                    <p className="text-xs text-burgundy-700/75">
+                      {testimonial.location_label || "Klien Terverifikasi"}
+                    </p>
+                  </div>
+                </div>
+              </TiltCard>
+            );
+          })}
         </div>
       </div>
     </section>

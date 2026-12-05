@@ -3,7 +3,7 @@
 > Dokumen ini menjelaskan **business workflow** end-to-end untuk fitur-fitur utama.
 > Gunakan sebagai referensi cepat untuk memahami alur data tanpa harus trace kode.
 >
-> **Last updated: 2026-08-01**
+> **Last updated: 2026-12-05**
 
 ---
 
@@ -333,3 +333,28 @@ Database: DEFAULT gen_random_uuid()
 | Visit notes | `GET/POST /patients/:id/visit-notes`, `PUT/DELETE /visit-notes/:id` | PatientDetail, ServePatientDialog |
 | Commissions | Auto on paid, `POST /commissions/update-status` | Commissions.tsx |
 | Patient history | `GET /patients/:id/visits`, `GET /patients/:id/transactions` | PatientDetail.tsx |
+| Skin Quiz | `GET /public/skin-quiz/config`, `POST /public/skin-quiz/evaluate` | SkinQuizSection.tsx |
+| Online Booking | `GET /public/appointments/available-slots`, `POST /public/appointments` | BookingModal.tsx → Appointments.tsx |
+
+---
+
+## 13. Online Booking & Skin Quiz Flow (Landing Page)
+
+1. Klien membuka landing page (`/` atau `/:orgSlug`). `GET /api/public/landing-overview` memuat layanan publik (`show_on_landing = true`, **tanpa menampilkan harga**), promo aktif, dan slot jam klinik.
+2. Klien dapat menyelesaikan **Analisis Kulit Cepat** (`SkinQuizSection.tsx`), yang mengevaluasi `selected_tags` di `POST /api/public/skin-quiz/evaluate`, mencatat `quiz_submissions`, dan mengembalikan layanan rekomendasi + `promo_code` (bila ada).
+3. Klik `"Buat Janji"` atau `"Reservasi Paket Ini"` membuka `BookingModal.tsx` dengan `service_id`, `promo_code`, dan `quiz_submission_id` terisi otomatis; slot waktu kosong diambil secara real-time dari `GET /api/public/appointments/available-slots` dengan rentang jam operasional **09:00 – 20:00 WIB** (interval 1 jam untuk jam buka 09:00 – 21:00).
+4. Submit booking memanggil `POST /api/public/appointments`, mencari/membuat `patients` berdasarkan nomor HP/WA, menyimpan record ke `appointments` (`source = 'online_booking'`, `status = 'scheduled'`, `booking_code = 'SBC-XXXXXX'`), dan menampilkan tombol **"Kirim Konfirmasi ke WhatsApp"** (`wa.me`).
+5. Akses **Chat via WhatsApp** tetap tersedia di Hero, CTA Section, Kontak, Footer, dan Booking Modal.
+6. Reservasi online tampil otomatis di Kalender (`/appointments`) dengan badge `"Online"` dan masuk ke Queue (`/queue`) pada hari kunjungan.
+
+### Pengaturan Layanan & Quiz Scenarios
+
+- **Quiz Scenarios (Wadah Skenario Quiz)**:
+  - Di tab **CMS → Skin Quiz**, Anda dapat membuat beberapa **Quiz Scenario** (misalnya skenario layanan reguler, skenario promo musiman, atau skenario fokus perawatan tertentu) dan memilih satu skenario yang aktif (`Switch Aktif/Nonaktif`) untuk ditampilkan di landing page.
+  - Tombol **Generate dari Layanan** akan menganalisa layanan aktif klinik di `/services`, membuat pertanyaan, opsi, dan aturan rekomendasi 1-per-1 secara otomatis, sekaligus mengaktifkan `Landing Catalog` (`show_on_landing = true`) pada layanan terkait.
+- **Mengaktifkan / menonaktifkan layanan di Landing Page**:
+  - Buka halaman **Services** (`/services`). Pada tabel daftar layanan (`ServiceList.tsx`), gunakan toggle pada kolom **Landing Catalog** di setiap baris untuk langsung mengaktifkan/menonaktifkan `show_on_landing`.
+  - Untuk mengatur detail tampilan (seperti `Kategori Landing`, `Urutan Tampil`, dan `Subtitle Landing`), klik tombol aksi **Edit** pada layanan (`ServiceFormDialog.tsx`) dan aktifkan **Landing Page Catalog**.
+- **Catatan fallback & multi-tenant**:
+  - Jika belum ada layanan di `/services` yang mengaktifkan `Landing Catalog`, section layanan di landing page (`ServicesSection.tsx`) akan menampilkan fallback dari **CMS → Layanan Overview**, namun form **Reservasi Online (`BookingModal`)** tetap membutuhkan minimal 1 layanan aktif dari `/services` (`show_on_landing = true`).
+  - Pastikan slug organisasi pada URL (`/:orgSlug`) atau env `DEFAULT_PUBLIC_ORG_SLUG` di `sc-pos-be/.env` mengarah ke organisasi yang memiliki layanan tersebut.

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sc-pos/backend/internal/cache"
 	"github.com/sc-pos/backend/internal/models"
 	"github.com/sc-pos/backend/internal/utils"
 )
@@ -15,6 +16,7 @@ var ErrNotFound = errors.New("service not found")
 // Service is the public interface for the service module business logic.
 type Service interface {
 	List(search, orgID string, page, limit int) ([]models.Service, bool, error)
+	ListPublicLanding(orgID string) ([]models.PublicLandingService, error)
 	Get(id, orgID string) (*models.Service, error)
 	GetByName(name, orgID string) (*models.Service, error)
 	GetByNames(names []string, orgID string) (map[string]*models.Service, error)
@@ -44,6 +46,10 @@ func NewService(repo ...*Repository) Service {
 
 func (s *service) List(search, orgID string, page, limit int) ([]models.Service, bool, error) {
 	return s.repo.List(strings.TrimSpace(search), orgID, page, limit)
+}
+
+func (s *service) ListPublicLanding(orgID string) ([]models.PublicLandingService, error) {
+	return s.repo.ListPublicLanding(orgID)
 }
 
 func (s *service) Get(id, orgID string) (*models.Service, error) {
@@ -78,6 +84,7 @@ func (s *service) Create(req models.Service, orgID, userID string) (*models.Serv
 	if err := s.repo.Create(&req, orgID); err != nil {
 		return nil, err
 	}
+	cache.Default().InvalidatePrefix("landing:" + orgID)
 	return &req, nil
 }
 
@@ -144,6 +151,8 @@ func (s *service) Update(id string, req models.Service, orgID, userID string) (*
 		}
 		return nil, err
 	}
+	cache.Default().InvalidatePrefix("landing:" + orgID)
+	cache.Default().InvalidatePrefix("quiz:" + orgID)
 	return s.Get(id, orgID)
 }
 
@@ -170,6 +179,8 @@ func (s *service) Delete(id, orgID, userID string) error {
 		}
 		return err
 	}
+	cache.Default().InvalidatePrefix("landing:" + orgID)
+	cache.Default().InvalidatePrefix("quiz:" + orgID)
 	return nil
 }
 

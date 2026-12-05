@@ -1,363 +1,182 @@
-import { useMemo, useRef, Suspense, lazy } from "react";
-import { MessageCircle, Calendar, Crown } from "lucide-react";
-import { useCmsHero, useCmsContact } from "@/hooks/useCmsData";
+import { lazy, Suspense, useRef, useState } from "react";
+import { Calendar, Lightbulb, MessageCircle } from "lucide-react";
+import { motion, useScroll } from "framer-motion";
+import { useCmsContact, useCmsHero } from "@/hooks/useCmsData";
+import { usePublicClinicInfo } from "@/hooks/usePublicClinicInfo";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { trackEvent } from "@/lib/analytics";
 import { useDeviceCapability } from "@/hooks/useDeviceCapability";
 import { getLandingMode } from "@/config/landingMode";
-import { motion, useScroll, useTransform } from "framer-motion";
 import { Magnetic } from "@/components/ui/Magnetic";
+import type { ShasiLogoPreset } from "./ShasiLogo3D";
 
-// Lazy-load 3D scene only when needed (code splitting)
 const Hero3DScene = lazy(() => import("./Hero3DScene"));
 
-// ─── Design Tokens ────────────────────────────────────────────────────────────
-const MAROON = "#6B0F1A";
-const MAROON_DARK = "#3D0610";
-const MAROON_MID = "#8B1A2A";
-const GOLD = "#C9A84C";
-const GOLD_LIGHT = "#E8C870";
-const GOLD_PALE = "#F5E6B5";
-
-// ─── Star / sparkle generators ────────────────────────────────────────────────
-interface Star {
-  id: number;
-  top: string;
-  left: string;
-  size: number;
-  twinkleDuration: string;
-  twinkleDelay: string;
-  type: "dot" | "cross";
+interface HeroSectionProps {
+  onOpenBooking: () => void;
 }
 
-function generateStars(count: number): Star[] {
-  return Array.from({ length: count }, (_, i) => ({
-    id: i,
-    top: `${Math.random() * 100}%`,
-    left: `${Math.random() * 100}%`,
-    size: Math.random() * 2.5 + 1,
-    twinkleDuration: `${(Math.random() * 3 + 2).toFixed(1)}s`,
-    twinkleDelay: `${(Math.random() * 5).toFixed(1)}s`,
-    type: Math.random() > 0.82 ? "cross" : "dot",
-  }));
-}
+const LOGO_MODES: readonly ShasiLogoPreset[] = ["brand", "royal", "crystal"];
 
-interface Sparkle {
-  id: number;
-  left: string;
-  size: number;
-  floatDuration: string;
-  floatDelay: string;
-  color: string;
-}
-
-function generateSparkles(count: number): Sparkle[] {
-  const colors = [
-    `rgba(201, 168, 76, 0.9)`,   // gold
-    `rgba(232, 200, 112, 0.8)`,  // gold light
-    `rgba(245, 230, 181, 0.75)`, // gold pale
-    `rgba(255, 255, 255, 0.6)`,  // white
-  ];
-  return Array.from({ length: count }, (_, i) => ({
-    id: i,
-    left: `${Math.random() * 100}%`,
-    size: Math.random() * 4 + 3,
-    floatDuration: `${(Math.random() * 4 + 5).toFixed(1)}s`,
-    floatDelay: `${(Math.random() * 8).toFixed(1)}s`,
-    color: colors[Math.floor(Math.random() * colors.length)],
-  }));
-}
-
-function StarField() {
-  const stars = useMemo(() => generateStars(120), []);
-  const sparkles = useMemo(() => generateSparkles(20), []);
-
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden>
-      {stars.map((star) =>
-        star.type === "dot" ? (
-          <span
-            key={star.id}
-            className="absolute rounded-full animate-twinkle"
-            style={{
-              top: star.top,
-              left: star.left,
-              width: star.size,
-              height: star.size,
-              backgroundColor: GOLD_PALE,
-              opacity: 0,
-              "--twinkle-duration": star.twinkleDuration,
-              "--twinkle-delay": star.twinkleDelay,
-            } as React.CSSProperties}
-          />
-        ) : (
-          <span
-            key={star.id}
-            className="absolute animate-twinkle"
-            style={{
-              top: star.top,
-              left: star.left,
-              opacity: 0,
-              "--twinkle-duration": star.twinkleDuration,
-              "--twinkle-delay": star.twinkleDelay,
-            } as React.CSSProperties}
-          >
-            <span style={{ display: "block", position: "relative", width: star.size * 3, height: star.size * 3 }}>
-              <span style={{ position: "absolute", top: "50%", left: 0, width: "100%", height: star.size * 0.7, marginTop: -(star.size * 0.35), background: GOLD_PALE, borderRadius: star.size }} />
-              <span style={{ position: "absolute", left: "50%", top: 0, height: "100%", width: star.size * 0.7, marginLeft: -(star.size * 0.35), background: GOLD_PALE, borderRadius: star.size }} />
-            </span>
-          </span>
-        )
-      )}
-      {sparkles.map((sp) => (
-        <span
-          key={sp.id}
-          className="absolute bottom-0 rounded-full animate-float-up"
-          style={{
-            left: sp.left,
-            width: sp.size,
-            height: sp.size,
-            backgroundColor: sp.color,
-            boxShadow: `0 0 ${sp.size * 2}px ${sp.color}`,
-            opacity: 0,
-            "--float-duration": sp.floatDuration,
-            "--float-delay": sp.floatDelay,
-          } as React.CSSProperties}
-        />
-      ))}
-    </div>
-  );
-}
-
-// ─── HeroSection ──────────────────────────────────────────────────────────────
-export function HeroSection() {
+export function HeroSection({ onOpenBooking }: HeroSectionProps) {
   const { data: hero } = useCmsHero();
   const { data: contact } = useCmsContact();
-  const whatsappUrl = hero?.whatsapp_url || buildWhatsAppUrl(contact?.whatsapp_number);
-  const ref = useRef<HTMLDivElement>(null);
-  const { supports3D } = useDeviceCapability();
+  const { data: clinicInfo } = usePublicClinicInfo();
+  const [logoMode, setLogoMode] = useState<ShasiLogoPreset>("brand");
 
-  // 3D mode logic:
-  // - full3d  → skip internal 3D (Full3DScene handles background globally)
-  // - hero3d  → full Hero3DScene (crystal + orbit + particles)
-  // - 2d      → orbit-only Hero3DScene (orbit + particles, NO crystal model)
-  //   *but* only if device supports 3D (WebGL). If device is weak/no WebGL,
-  //   skip 3D entirely and use parallax CSS fallback.
+  const handleCycleLogoMode = () => {
+    setLogoMode((prev) => LOGO_MODES[(LOGO_MODES.indexOf(prev) + 1) % LOGO_MODES.length]);
+  };
+
+  const brandName = clinicInfo?.clinic_name || "Shasi Beauty Care";
+  const whatsappUrl = hero?.whatsapp_url || buildWhatsAppUrl(contact?.whatsapp_number);
+
+  const ref = useRef<HTMLElement>(null);
+  const { supports3D } = useDeviceCapability();
   const configMode = getLandingMode();
   const showInternal3D = supports3D && configMode !== "full3d";
-  const showCrystal = configMode === "hero3d";
+  const showEmblem = configMode !== "2d" || supports3D;
 
-  // Parallax effects
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const backgroundY = useTransform(scrollYProgress, [0, 1], ["0%", "50%"]);
-  const opacity = useTransform(scrollYProgress, [0, 1], [1, 0.2]);
-  const textY = useTransform(scrollYProgress, [0, 1], ["0%", "80%"]);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end start"],
+  });
 
-  // Scroll progress getter for 3D camera (avoids re-render on every frame)
   const scrollProgressRef = useRef<() => number>(() => 0);
-  scrollProgressRef.current = () => {
-    return scrollYProgress.get();
-  };
+  scrollProgressRef.current = () => scrollYProgress.get();
 
-  // Staggered Text Reveal
-  const containerVariants: any = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.15, delayChildren: 0.2 } },
-  };
-  const itemVariants: any = {
-    hidden: { opacity: 0, y: 30, filter: "blur(8px)" },
-    visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.8, ease: "easeOut" } },
-  };
+  const trustMetrics =
+    hero?.trust_metrics && hero.trust_metrics.length > 0
+      ? hero.trust_metrics
+      : [
+          { value: "4.9★", label: "167+ Ulasan Google" },
+          { value: "1.000+", label: "Klien Puas Terlayani" },
+          { value: "100%", label: "Dokter & Terapis Resmi" },
+        ];
 
   return (
-    <section ref={ref} className="relative min-h-[90vh] md:min-h-screen flex items-center justify-center overflow-hidden pt-24 md:pt-20">
-      {/* Background with Parallax */}
-      <motion.div style={{ y: backgroundY, opacity }} className="absolute inset-0">
-        {hero?.background_image_url ? (
-          <>
-            <div
-              className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-              style={{ backgroundImage: `url(${hero.background_image_url})` }}
-            />
-            <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, rgba(61,6,16,0.85) 0%, rgba(107,15,26,0.75) 100%)` }} />
-          </>
-        ) : (
-          <>
-            <div className="absolute inset-0" style={{
-              background: `radial-gradient(ellipse at top left, ${MAROON_MID} 0%, ${MAROON} 35%, ${MAROON_DARK} 70%, #1a0208 100%)`
-            }} />
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[350px]"
-              style={{ background: `radial-gradient(ellipse, rgba(201,168,76,0.18) 0%, transparent 70%)` }} />
-            <div className="absolute bottom-0 right-0 w-[500px] h-[400px]"
-              style={{ background: `radial-gradient(ellipse, rgba(201,168,76,0.12) 0%, transparent 70%)` }} />
-            <div className="absolute top-1/2 left-0 w-[400px] h-[500px] -translate-y-1/2"
-              style={{ background: `radial-gradient(ellipse, rgba(139,26,42,0.25) 0%, transparent 70%)` }} />
-          </>
-        )}
-      </motion.div>
+    <section
+      ref={ref}
+      id="hero-section"
+      className="relative min-h-screen bg-hero-obsidian text-cream-100 pt-28 pb-16 lg:pt-32 lg:pb-20 flex items-center overflow-hidden"
+    >
+      {/* Optional CMS background image overlay */}
+      {hero?.background_image_url && (
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-25 pointer-events-none"
+          style={{ backgroundImage: `url(${hero.background_image_url})` }}
+        />
+      )}
 
-      {/* 3D Scene — lazy loaded when device supports 3D.
-          - hero3d mode: full scene (crystal + orbit + particles)
-          - 2d mode: orbit-only (orbit + particles, no crystal model)
-          - full3d mode: skip (Full3DScene handles background globally)
-          - device weak/no WebGL: skip entirely, use parallax CSS */}
+      {/* Interactive 3D Shasi Emblem Canvas (lazy loaded) */}
       {showInternal3D && (
-        <div className="absolute inset-0 z-[1]">
+        <div className="absolute inset-0 z-0">
           <Suspense fallback={null}>
             <Hero3DScene
-              scrollProgress={scrollProgressRef.current}
-              showCrystal={showCrystal}
+              scrollProgress={() => scrollProgressRef.current()}
+              showCrystal={showEmblem}
+              logoMode={logoMode}
+              onCycleMode={handleCycleLogoMode}
             />
           </Suspense>
         </div>
       )}
 
-      <StarField />
+      {/* Ambient Vignette for Text Legibility */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-burgundy-950/92 via-burgundy-950/60 to-transparent z-[1]" />
 
-      {/* Content */}
-      <motion.div 
-        style={{ y: textY }}
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-        className="relative z-10 container mx-auto px-4 text-center"
-      >
-        {/* Badge */}
-        <motion.div variants={itemVariants} className="mb-6">
-          <span
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium tracking-wider"
-            style={{
-              background: "rgba(201, 168, 76, 0.12)",
-              border: `1px solid rgba(201, 168, 76, 0.4)`,
-              color: GOLD_LIGHT,
-              backdropFilter: "blur(8px)",
-            }}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full pointer-events-none">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          {/* Left Column: Editorial Headline & CTAs */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, ease: "easeOut" }}
+            className="lg:col-span-7 text-center lg:text-left pointer-events-auto"
           >
-            <Crown className="w-4 h-4" style={{ color: GOLD }} />
-            Klinik Estetika Premium
-          </span>
-        </motion.div>
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-burgundy-950/75 backdrop-blur-md border border-gold-400/40 text-gold-300 text-xs font-medium tracking-wider uppercase mb-6">
+              <span className="w-2 h-2 rounded-full bg-gold-400 animate-ping" />
+              Klinik Estetika &amp; Perawatan Kulit
+            </div>
 
-        {/* Main heading */}
-        <motion.h1
-          variants={itemVariants}
-          className="text-4xl md:text-6xl lg:text-7xl font-bold mb-5 leading-tight"
-          style={{
-            background: `linear-gradient(135deg, ${GOLD_PALE} 0%, ${GOLD_LIGHT} 40%, ${GOLD} 70%, #b8893c 100%)`,
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-            backgroundClip: "text",
-            filter: `drop-shadow(0 2px 24px rgba(201,168,76,0.4))`,
-          }}
-        >
-          Shasi Beauty Care
-        </motion.h1>
+            <h1 className="font-serif text-4xl sm:text-6xl lg:text-[66px] font-semibold leading-[1.06] tracking-tight text-cream-50">
+              {hero?.tagline ? (
+                hero.tagline
+              ) : (
+                <>
+                  Keindahan Alami, <br className="hidden sm:inline" />
+                  <span className="italic text-gold-400 font-normal">Sentuhan Profesional</span>
+                </>
+              )}
+            </h1>
 
-        {/* Gold divider */}
-        <motion.div variants={itemVariants} className="flex items-center justify-center gap-4 mb-5">
-          <div className="h-px w-24" style={{ background: `linear-gradient(to right, transparent, ${GOLD})` }} />
-          <span style={{ color: GOLD, fontSize: "1.2rem" }}>✦</span>
-          <div className="h-px w-24" style={{ background: `linear-gradient(to left, transparent, ${GOLD})` }} />
-        </motion.div>
+            <p className="mt-6 text-cream-200/85 text-base sm:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 font-light">
+              {hero?.description || (
+                <>
+                  Rasakan perpaduan ilmu dermatologi estetika modern dan perawatan berpresisi tinggi yang
+                  dipersonalisasi khusus untuk karakter kulit Anda di{" "}
+                  <strong className="font-medium text-cream-50">{brandName}</strong>.
+                </>
+              )}
+            </p>
 
-        {/* Tagline */}
-        <motion.p
-          variants={itemVariants}
-          className="text-xl md:text-2xl lg:text-3xl font-light mb-4 tracking-wide"
-          style={{ color: GOLD_PALE }}
-        >
-          {hero?.tagline || "Kecantikan Anda, Dedikasi Kami"}
-        </motion.p>
+            {/* Primary, Quiz & WhatsApp CTAs */}
+            <div className="mt-9 flex flex-wrap items-center justify-center lg:justify-start gap-3.5">
+              <Magnetic>
+                <button
+                  type="button"
+                  data-magnetic
+                  onClick={onOpenBooking}
+                  className="pulse-gold w-full sm:w-auto px-7 py-4 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-burgundy-950 font-bold text-sm sm:text-base shadow-gold-glow transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+                >
+                  <Calendar className="w-5 h-5" />
+                  <span>{hero?.cta_primary_text || "Buat Janji Sekarang"}</span>
+                </button>
+              </Magnetic>
 
-        {/* Description */}
-        <motion.p
-          variants={itemVariants}
-          className="text-base md:text-lg max-w-2xl mx-auto mb-10 leading-relaxed"
-          style={{ color: "rgba(245, 230, 181, 0.72)" }}
-        >
-          {hero?.description || "Rasakan perawatan estetika premium dengan tim ahli kami yang berpengalaman dan bersertifikat."}
-        </motion.p>
+              <Magnetic>
+                <a
+                  href="#analisis-kulit"
+                  data-magnetic
+                  className="w-full sm:w-auto px-6 py-4 rounded-full bg-burgundy-950/65 hover:bg-burgundy-900 backdrop-blur-md border border-gold-400/50 text-cream-50 font-medium text-sm sm:text-base transition-all flex items-center justify-center gap-2"
+                >
+                  <Lightbulb className="w-5 h-5 text-gold-400" />
+                  <span>Cek Kebutuhan Kulit</span>
+                </a>
+              </Magnetic>
 
-        {/* CTA Buttons */}
-        <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Magnetic><motion.a
-            whileHover={{ scale: 1.05, boxShadow: `0 4px 30px rgba(201, 168, 76, 0.6)` }}
-            whileTap={{ scale: 0.95 }}
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 text-lg px-8 py-4 rounded-full font-semibold transition-colors duration-300 relative group overflow-hidden"
-            style={{
-              background: `linear-gradient(135deg, ${GOLD} 0%, ${GOLD_LIGHT} 100%)`,
-              color: MAROON,
-              boxShadow: `0 4px 24px rgba(201, 168, 76, 0.45)`,
-            }}
-          >
-            {/* Magnetic/Glow sweep effect */}
-            <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-12" />
-            <Calendar className="h-5 w-5 relative z-10" />
-            <span className="relative z-10">{hero?.cta_primary_text || "Buat Janji"}</span>
-          </motion.a></Magnetic>
+              <Magnetic>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-magnetic
+                  onClick={() => trackEvent("whatsapp_click", { source: "hero_cta" })}
+                  className="w-full sm:w-auto px-6 py-4 rounded-full bg-emerald-950/50 hover:bg-emerald-900/70 backdrop-blur-md border border-emerald-400/40 text-emerald-100 font-medium text-sm sm:text-base transition-all flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-5 h-5 text-emerald-300" />
+                  <span>{hero?.cta_secondary_text || "Chat via WhatsApp"}</span>
+                </a>
+              </Magnetic>
+            </div>
 
-          <Magnetic><motion.a
-            whileHover={{ scale: 1.05, backgroundColor: "rgba(201, 168, 76, 0.15)" }}
-            whileTap={{ scale: 0.95 }}
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 text-lg px-8 py-4 rounded-full font-semibold transition-colors duration-300"
-            style={{
-              border: `2px solid rgba(201, 168, 76, 0.5)`,
-              color: GOLD_LIGHT,
-              background: "rgba(201, 168, 76, 0.08)",
-              backdropFilter: "blur(8px)",
-            }}
-          >
-            <MessageCircle className="h-5 w-5" />
-            {hero?.cta_secondary_text || "Chat via WhatsApp"}
-          </motion.a></Magnetic>
-        </motion.div>
+            {/* Trust Metrics Bar */}
+            <div className="mt-12 pt-7 border-t border-gold-500/25 grid grid-cols-3 gap-4 max-w-lg mx-auto lg:mx-0">
+              {trustMetrics.map((metric) => (
+                <div key={metric.label}>
+                  <p className="font-serif text-2xl sm:text-3xl font-bold text-gold-400">
+                    {metric.value}
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-cream-200/75 mt-0.5">{metric.label}</p>
+                </div>
+              ))}
+            </div>
+          </motion.div>
 
-        {/* Trust badges */}
-        <motion.div variants={itemVariants} className="mt-16 flex flex-wrap justify-center gap-8 text-sm">
-          {[
-            { text: "Tenaga Profesional Bersertifikat", icon: "🏆" },
-            { text: "Produk Premium", icon: "💎" },
-            { text: "Dipercaya 1000+ Klien", icon: "⭐" },
-          ].map((item) => (
-            <motion.div
-              whileHover={{ y: -5 }}
-              key={item.text}
-              className="flex items-center gap-2 px-4 py-2 rounded-full cursor-default"
-              style={{
-                background: "rgba(201, 168, 76, 0.08)",
-                border: "1px solid rgba(201, 168, 76, 0.2)",
-                color: GOLD_PALE,
-              }}
-            >
-              <span>{item.icon}</span>
-              {item.text}
-            </motion.div>
-          ))}
-        </motion.div>
-      </motion.div>
-
-      {/* Scroll indicator */}
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.5, duration: 1 }}
-        className="hidden md:block absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce pointer-events-none"
-      >
-        <div
-          className="w-6 h-10 rounded-full flex justify-center pt-2"
-          style={{ border: `2px solid rgba(201, 168, 76, 0.35)` }}
-        >
-          <div
-            className="w-1 h-3 rounded-full"
-            style={{ background: `rgba(201, 168, 76, 0.6)` }}
-          />
+          {/* Right Column: Visual breathing room for the 3D Shasi Emblem */}
+          <div className="lg:col-span-5 min-h-[260px] sm:min-h-[360px]" aria-hidden="true" />
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }

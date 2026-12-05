@@ -45,6 +45,8 @@ shasi/
 │   │   ├── useWhatsApp.ts           # WhatsApp send/templates
 │   │   ├── useOmniChat.ts           # Omnichannel chat (WebSocket)
 │   │   ├── usePublicClinicInfo.ts   # Public clinic info (no auth)
+│   │   ├── usePublicLanding.ts      # Public landing overview, Skin Quiz & Online Booking hooks
+│   │   ├── useGoogleTag.ts          # Google Tag (gtag.js) & GTM loader + Ads conversion tracking
 │   │   ├── useDebounce.ts           # Generic debounce hook
 │   │   ├── use-mobile.tsx           # Detect mobile viewport
 │   │   └── use-toast.ts             # Toast notifications
@@ -94,10 +96,10 @@ shasi/
 │   │   ├── staff/                   # Komponen khusus staff
 │   │   ├── transactions/            # Komponen khusus transaksi
 │   │   ├── pos/                     # POS + ConsumableSelectionDialog
-│   │   ├── cms/                     # Komponen CMS editor
+│   │   ├── cms/                     # Komponen CMS editor (ImageUpload, PromotionsTab, SkinQuizBuilderTab)
 │   │   ├── visit_notes/             # Komponen khusus rekam medis
 │   │   │   └── VisitNoteFormDialog.tsx # Dialog form rekam medis (pre/post treatment, follow-up)
-│   │   ├── landing/                 # Komponen landing page
+│   │   ├── landing/                 # Landing page (ShasiLogo3D, BeforeAfterSlider, SkinQuizSection, BookingModal, dll)
 │   │   ├── whatsapp/                # Komponen WhatsApp
 │   │   ├── filters/                 # Filter & search components
 │   │   └── ui/                      # shadcn/ui components (button, card, dialog, etc.)
@@ -112,10 +114,12 @@ shasi/
 │   │   ├── transaction.ts           # Transaction, TransactionItem
 │   │   ├── consumable.ts            # ConsumableItem
 │   │   ├── cms.ts                   # CmsPage
+│   │   ├── landing.ts               # PublicLandingOverview, SkinQuiz, PublicBooking types
 │   │   ├── whatsapp.ts              # WhatsAppDevice, WhatsAppMessage
 │   │   └── omni.ts                  # OmniConversation, OmniMessage
 │   │
 │   ├── lib/
+│   │   ├── analytics.ts             # Google Tag (gtag.js), GTM & Google Ads conversion helper
 │   │   └── utils.ts                 # cn() helper (clsx + tailwind-merge)
 │   │
 │   └── test/                        # Test files (vitest)
@@ -382,4 +386,4 @@ npm run test
 
 ---
 
-_Last updated: 2026-08-01_
+_Last updated: 2026-12-05_

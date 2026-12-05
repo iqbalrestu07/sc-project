@@ -9,6 +9,10 @@ export type AppointmentInsert = TablesInsert<"appointments">;
 export type AppointmentUpdate = TablesUpdate<"appointments">;
 
 export type AppointmentWithRelations = Appointment & {
+  source?: string;
+  booking_code?: string | null;
+  promo_code?: string | null;
+  quiz_submission_id?: string | null;
   patient?: { id: string; full_name: string; patient_code: string; phone?: string | null; whatsapp?: string | null } | null;
   service?: { id: string; name: string; base_price: number; duration_minutes: number | null } | null;
   doctor?: { id: string; full_name: string } | null;

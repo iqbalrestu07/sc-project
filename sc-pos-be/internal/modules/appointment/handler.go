@@ -7,19 +7,21 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/sc-pos/backend/internal/models"
+	orgModule "github.com/sc-pos/backend/internal/modules/organization"
 	"github.com/sc-pos/backend/internal/utils"
 )
 
 type Handler struct {
-	service Service
+	service    Service
+	orgService orgModule.Service
 }
 
-func NewHandler(service Service) *Handler {
-	return &Handler{service: service}
+func NewHandler(service Service, orgService orgModule.Service) *Handler {
+	return &Handler{service: service, orgService: orgService}
 }
 
 func NewModule() *Handler {
-	return NewHandler(NewService(NewRepository()))
+	return NewHandler(NewService(NewRepository()), orgModule.NewService(orgModule.NewRepository()))
 }
 
 func (h *Handler) List(c *gin.Context) {
@@ -53,7 +55,78 @@ func (h *Handler) Calendar(c *gin.Context) {
 }
 
 func (h *Handler) AvailableSlots(c *gin.Context) {
-	utils.SuccessResponse(c, http.StatusOK, []interface{}{})
+	orgID := c.GetString("org_id")
+	dateStr := c.Query("date")
+	if dateStr == "" {
+		dateStr = utils.ToJakarta(time.Now()).Format("2006-01-02")
+	}
+	slots, err := h.service.GetAvailableSlots(orgID, dateStr, c.Query("service_id"))
+	if err != nil {
+		h.handleError(c, err)
+		return
+	}
+	utils.SuccessResponse(c, http.StatusOK, slots)
+}
+
+func (h *Handler) resolvePublicOrgID(c *gin.Context) (string, bool) {
+	org, err := h.orgService.ResolvePublicOrganization(c.Query("org"))
+	if errors.Is(err, orgModule.ErrOrgNotFound) {
+		utils.ErrorResponse(c, http.StatusNotFound, "public organization not found")
+		return "", false
+	}
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return "", false
+	}
+	return org.ID, true
+}
+
+func (h *Handler) PublicLandingOverview(c *gin.Context) {
+	orgID, ok := h.resolvePublicOrgID(c)
+	if !ok {
+		return
+	}
+	overview, err := h.service.GetPublicLandingOverview(orgID)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	utils.SuccessResponse(c, http.StatusOK, overview)
+}
+
+func (h *Handler) PublicAvailableSlots(c *gin.Context) {
+	orgID, ok := h.resolvePublicOrgID(c)
+	if !ok {
+		return
+	}
+	dateStr := c.Query("date")
+	if dateStr == "" {
+		dateStr = utils.ToJakarta(time.Now()).Format("2006-01-02")
+	}
+	slots, err := h.service.GetAvailableSlots(orgID, dateStr, c.Query("service_id"))
+	if err != nil {
+		h.handleError(c, err)
+		return
+	}
+	utils.SuccessResponse(c, http.StatusOK, slots)
+}
+
+func (h *Handler) CreatePublicBooking(c *gin.Context) {
+	orgID, ok := h.resolvePublicOrgID(c)
+	if !ok {
+		return
+	}
+	var req PublicBookingRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	ticket, err := h.service.CreatePublicBooking(orgID, req)
+	if err != nil {
+		h.handleError(c, err)
+		return
+	}
+	utils.SuccessResponseWithMessage(c, http.StatusCreated, "Reservasi berhasil dibuat", ticket)
 }
 
 func (h *Handler) Get(c *gin.Context) {
@@ -214,11 +287,16 @@ func (h *Handler) TodayQueue(c *gin.Context) {
 }
 
 func (h *Handler) handleError(c *gin.Context, err error) {
-	if errors.Is(err, ErrNotFound) {
+	switch {
+	case errors.Is(err, ErrNotFound):
 		utils.ErrorResponse(c, http.StatusNotFound, err.Error())
-		return
+	case errors.Is(err, ErrInvalidBooking), errors.Is(err, ErrInvalidPromo):
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+	case errors.Is(err, ErrSlotUnavailable):
+		utils.ErrorResponse(c, http.StatusConflict, err.Error())
+	default:
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 	}
-	utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 }
 
 func parseOptionalTime(value string) (*time.Time, error) {

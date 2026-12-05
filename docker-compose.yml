@@ -60,6 +60,9 @@ services:
         # Contoh single-domain : /api
         # Contoh multi-domain  : https://api.namadomain.com/api
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+        VITE_GTAG_ID: ${VITE_GTAG_ID:-}
+        VITE_GTM_ID: ${VITE_GTM_ID:-GTM-WM6XJ42S}
+        VITE_GOOGLE_ADS_CONVERSION_LABEL: ${VITE_GOOGLE_ADS_CONVERSION_LABEL:-}
     container_name: sc_frontend
     restart: unless-stopped
     depends_on:

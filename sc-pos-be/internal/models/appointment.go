@@ -11,9 +11,12 @@ type Appointment struct {
 	TherapistID     *string    `json:"therapist_id" db:"therapist_id"`
 	ScheduledAt     time.Time  `json:"scheduled_at" db:"scheduled_at"`
 	DurationMinutes *int       `json:"duration_minutes" db:"duration_minutes"`
-	Status          string     `json:"status" db:"status"` // pending, confirmed, completed, cancelled
-	Source          string     `json:"source" db:"source"` // "appointment" (booked via calendar) or "walk_in" (walk-in queue)
-	Notes           *string    `json:"notes" db:"notes"`
+	Status           string     `json:"status" db:"status"` // scheduled, confirmed, in_progress, completed, cancelled, no_show
+	Source           string     `json:"source" db:"source"` // "appointment", "walk_in", or "online_booking"
+	BookingCode      *string    `json:"booking_code,omitempty" db:"booking_code"`
+	PromoCode        *string    `json:"promo_code,omitempty" db:"promo_code"`
+	QuizSubmissionID *string    `json:"quiz_submission_id,omitempty" db:"quiz_submission_id"`
+	Notes            *string    `json:"notes" db:"notes"`
 	CreatedBy       *string    `json:"created_by" db:"created_by"`
 	UpdatedBy       *string    `json:"updated_by,omitempty" db:"updated_by"`
 	DeletedAt       *time.Time `json:"deleted_at,omitempty" db:"deleted_at"`

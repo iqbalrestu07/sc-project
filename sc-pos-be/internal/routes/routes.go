@@ -15,10 +15,12 @@ import (
 	orgModule "github.com/sc-pos/backend/internal/modules/organization"
 	"github.com/sc-pos/backend/internal/modules/patient"
 	"github.com/sc-pos/backend/internal/modules/product"
+	"github.com/sc-pos/backend/internal/modules/promotion"
 	rbacModule "github.com/sc-pos/backend/internal/modules/rbac"
 	serviceModule "github.com/sc-pos/backend/internal/modules/service"
 	servicePackage "github.com/sc-pos/backend/internal/modules/service_package"
 	"github.com/sc-pos/backend/internal/modules/settings"
+	"github.com/sc-pos/backend/internal/modules/skin_quiz"
 	"github.com/sc-pos/backend/internal/modules/staff"
 	"github.com/sc-pos/backend/internal/modules/stock"
 	"github.com/sc-pos/backend/internal/modules/transaction"
@@ -42,6 +44,8 @@ func SetupRoutes(router *gin.Engine, store storage.Storage) {
 		authModule.RegisterPublicRoutes(api)
 		cms.RegisterPublicRoutes(api)
 		settings.RegisterPublicRoutes(api)
+		appointment.RegisterPublicRoutes(api)
+		skin_quiz.RegisterPublicRoutes(api)
 	}
 
 	// Protected API routes — JWT required, org context optional but resolved if header present
@@ -138,6 +142,8 @@ func SetupRoutes(router *gin.Engine, store storage.Storage) {
 
 		// ── CMS ───────────────────────────────────────────────────────────
 		cms.RegisterRoutes(protectedAPI, canWriteCMS, store)
+		promotion.RegisterRoutes(protectedAPI, canWriteCMS)
+		skin_quiz.RegisterRoutes(protectedAPI, canWriteCMS)
 
 		// ── Stock movements ───────────────────────────────────────────────
 		stock.RegisterRoutes(protectedAPI, adminOnly)

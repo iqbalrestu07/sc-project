@@ -54,6 +54,12 @@ const serviceSchema = z.object({
   // Offering price: harga situasional saat pasien menerima penawaran offering (opsional)
   offering_price: z.coerce.number().min(0).optional().nullable(),
   requires_doctor: z.boolean().optional(),
+  show_on_landing: z.boolean().optional(),
+  is_featured: z.boolean().optional(),
+  landing_category: z.string().optional().nullable(),
+  subtitle: z.string().max(255).optional().nullable(),
+  slug: z.string().max(120).optional().nullable(),
+  sort_order: z.coerce.number().int().min(0).optional(),
 });
 
 interface ServiceFormDialogProps {
@@ -90,6 +96,12 @@ export function ServiceFormDialog({ open, onOpenChange, service }: ServiceFormDi
       therapist_offering_commission_value: null,
       offering_price: null,
       requires_doctor: false,
+      show_on_landing: false,
+      is_featured: false,
+      landing_category: "wajah_kulit",
+      subtitle: "",
+      slug: "",
+      sort_order: 0,
     },
   });
 
@@ -120,6 +132,12 @@ export function ServiceFormDialog({ open, onOpenChange, service }: ServiceFormDi
         therapist_offering_commission_value: service.therapist_offering_commission_value ?? null,
         offering_price: service.offering_price ?? null,
         requires_doctor: service.requires_doctor,
+        show_on_landing: service.show_on_landing ?? false,
+        is_featured: service.is_featured ?? false,
+        landing_category: service.landing_category ?? "wajah_kulit",
+        subtitle: service.subtitle ?? "",
+        slug: service.slug ?? "",
+        sort_order: service.sort_order ?? 0,
       });
     } else {
       form.reset({
@@ -138,6 +156,12 @@ export function ServiceFormDialog({ open, onOpenChange, service }: ServiceFormDi
         therapist_offering_commission_value: null,
         offering_price: null,
         requires_doctor: false,
+        show_on_landing: false,
+        is_featured: false,
+        landing_category: "wajah_kulit",
+        subtitle: "",
+        slug: "",
+        sort_order: 0,
       });
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -505,7 +529,7 @@ export function ServiceFormDialog({ open, onOpenChange, service }: ServiceFormDi
             </div>
 
             {/* Settings */}
-            <div className="border-t pt-4">
+            <div className="border-t pt-4 space-y-4">
               <FormField
                 control={form.control}
                 name="requires_doctor"
@@ -526,6 +550,95 @@ export function ServiceFormDialog({ open, onOpenChange, service }: ServiceFormDi
                   </FormItem>
                 )}
               />
+
+              {/* Landing Page Display Settings */}
+              <div className="rounded-lg border p-4 space-y-4 bg-muted/20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-semibold">Landing Page Catalog</p>
+                    <p className="text-xs text-muted-foreground">
+                      Tampilkan layanan ini di landing page publik &amp; form reservasi online (tanpa harga).
+                    </p>
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name="show_on_landing"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Switch
+                            checked={Boolean(field.value)}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {form.watch("show_on_landing") && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t">
+                    <FormField
+                      control={form.control}
+                      name="landing_category"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Kategori Landing</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value || "wajah_kulit"}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Pilih kategori" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="wajah_kulit">Perawatan Wajah</SelectItem>
+                              <SelectItem value="laser_anti_aging">Laser &amp; Anti-Aging</SelectItem>
+                              <SelectItem value="pembentukan_tubuh">Tubuh &amp; Wellness</SelectItem>
+                              <SelectItem value="perawatan_kaki">Perawatan Kaki</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="sort_order"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Urutan Tampil</FormLabel>
+                          <FormControl>
+                            <Input type="number" min={0} {...field} value={field.value ?? 0} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="subtitle"
+                      render={({ field }) => (
+                        <FormItem className="sm:col-span-2">
+                          <FormLabel>Subtitle Landing</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="e.g. Signature Deep Cleansing & Glow"
+                              {...field}
+                              value={field.value ?? ""}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="flex justify-end gap-3 pt-4">

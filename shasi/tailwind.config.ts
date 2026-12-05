@@ -75,6 +75,30 @@ export default {
           "gold-light": "hsl(var(--clinic-gold-light))",
           "gold-pale": "hsl(var(--clinic-gold-pale))",
         },
+        burgundy: {
+          950: "#240307",
+          900: "#32050B",
+          800: "#4A0A12",
+          700: "#69121D",
+          600: "#881B28",
+        },
+        cream: {
+          50: "#FDFBF7",
+          100: "#FAF6F0",
+          200: "#F2EAE0",
+          300: "#E5D8C5",
+        },
+        gold: {
+          300: "#F0D994",
+          400: "#E5C158",
+          500: "#D4AF37",
+          600: "#B58F22",
+          700: "#8C6C14",
+        },
+      },
+      boxShadow: {
+        luxury: "0 24px 60px -15px rgba(36, 3, 7, 0.16)",
+        "gold-glow": "0 12px 35px -6px rgba(212, 175, 55, 0.42)",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -82,8 +106,9 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["Inter", "system-ui", "sans-serif"],
+        sans: ['"Plus Jakarta Sans"', "Inter", "system-ui", "sans-serif"],
+        serif: ['"Cormorant Garamond"', "Georgia", "serif"],
+        display: ['"Cormorant Garamond"', "Inter", "system-ui", "sans-serif"],
       },
       keyframes: {
         "accordion-down": {

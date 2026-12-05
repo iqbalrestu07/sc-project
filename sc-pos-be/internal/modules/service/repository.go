@@ -31,6 +31,8 @@ func (r *Repository) List(search, orgID string, page, limit int) ([]models.Servi
 		       s.therapist_offering_commission_type, s.therapist_offering_commission_value,
 		       s.offering_price,
 		       COALESCE(s.requires_doctor, false), COALESCE(s.is_active, true),
+		       s.slug, s.subtitle, s.landing_category, s.icon_key,
+		       COALESCE(s.is_featured, false), COALESCE(s.show_on_landing, false), COALESCE(s.sort_order, 0),
 		       s.created_at, s.updated_at,
 		       c.id, c.name, c.description, COALESCE(c.is_active, true), c.created_at, c.updated_at
 		FROM services s
@@ -79,7 +81,10 @@ func (r *Repository) Get(id, orgID string) (*models.Service, error) {
 		       s.doctor_offering_commission_type, s.doctor_offering_commission_value,
 		       s.therapist_offering_commission_type, s.therapist_offering_commission_value,
 		       s.offering_price,
-		       COALESCE(s.requires_doctor, false), COALESCE(s.is_active, true), s.created_at, s.updated_at,
+		       COALESCE(s.requires_doctor, false), COALESCE(s.is_active, true),
+		       s.slug, s.subtitle, s.landing_category, s.icon_key,
+		       COALESCE(s.is_featured, false), COALESCE(s.show_on_landing, false), COALESCE(s.sort_order, 0),
+		       s.created_at, s.updated_at,
 		       c.id, c.name, c.description, COALESCE(c.is_active, true), c.created_at, c.updated_at
 		FROM services s
 		LEFT JOIN service_categories c ON c.id = s.category_id
@@ -106,7 +111,10 @@ func (r *Repository) GetByName(name, orgID string) (*models.Service, error) {
 		       s.doctor_offering_commission_type, s.doctor_offering_commission_value,
 		       s.therapist_offering_commission_type, s.therapist_offering_commission_value,
 		       s.offering_price,
-		       COALESCE(s.requires_doctor, false), COALESCE(s.is_active, true), s.created_at, s.updated_at,
+		       COALESCE(s.requires_doctor, false), COALESCE(s.is_active, true),
+		       s.slug, s.subtitle, s.landing_category, s.icon_key,
+		       COALESCE(s.is_featured, false), COALESCE(s.show_on_landing, false), COALESCE(s.sort_order, 0),
+		       s.created_at, s.updated_at,
 		       c.id, c.name, c.description, COALESCE(c.is_active, true), c.created_at, c.updated_at
 		FROM services s
 		LEFT JOIN service_categories c ON c.id = s.category_id
@@ -154,7 +162,10 @@ func (r *Repository) GetByNames(names []string, orgID string) (map[string]*model
 		       s.doctor_offering_commission_type, s.doctor_offering_commission_value,
 		       s.therapist_offering_commission_type, s.therapist_offering_commission_value,
 		       s.offering_price,
-		       COALESCE(s.requires_doctor, false), COALESCE(s.is_active, true), s.created_at, s.updated_at,
+		       COALESCE(s.requires_doctor, false), COALESCE(s.is_active, true),
+		       s.slug, s.subtitle, s.landing_category, s.icon_key,
+		       COALESCE(s.is_featured, false), COALESCE(s.show_on_landing, false), COALESCE(s.sort_order, 0),
+		       s.created_at, s.updated_at,
 		       c.id, c.name, c.description, COALESCE(c.is_active, true), c.created_at, c.updated_at
 		FROM services s
 		LEFT JOIN service_categories c ON c.id = s.category_id
@@ -193,10 +204,12 @@ func (r *Repository) Create(service *models.Service, orgID string) error {
 			doctor_offering_commission_type, doctor_offering_commission_value,
 			therapist_offering_commission_type, therapist_offering_commission_value,
 			offering_price,
-			requires_doctor, is_active, created_at, updated_at,
+			requires_doctor, is_active,
+			slug, subtitle, landing_category, icon_key, is_featured, show_on_landing, sort_order,
+			created_at, updated_at,
 			organization_id, created_by
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
 	`
 	if _, err := r.db.Exec(query, service.ID, service.Name, service.CategoryID, service.Description,
 		service.DurationMinutes, service.BasePrice,
@@ -206,6 +219,8 @@ func (r *Repository) Create(service *models.Service, orgID string) error {
 		service.TherapistOfferingCommissionType, service.TherapistOfferingCommissionValue,
 		service.OfferingPrice,
 		service.RequiresDoctor, service.IsActive,
+		nullableStrPtr(service.Slug), nullableStrPtr(service.Subtitle), nullableStrPtr(service.LandingCategory),
+		nullableStrPtr(service.IconKey), service.IsFeatured, service.ShowOnLanding, service.SortOrder,
 		service.CreatedAt, service.UpdatedAt, nullableString(orgID), createdByVal); err != nil {
 		return fmt.Errorf("failed to create service: %w", err)
 	}
@@ -398,9 +413,12 @@ func (r *Repository) Update(id string, service *models.Service, orgID string) er
 		    doctor_offering_commission_type = $10, doctor_offering_commission_value = $11,
 		    therapist_offering_commission_type = $12, therapist_offering_commission_value = $13,
 		    offering_price = $14,
-		    requires_doctor = $15, updated_by = $16, updated_at = NOW()
-		WHERE id = $17 AND COALESCE(is_active, true) = true
-		  AND (organization_id = $18 OR ($18::text = '' AND organization_id IS NULL))
+		    requires_doctor = $15,
+		    slug = $16, subtitle = $17, landing_category = $18, icon_key = $19,
+		    is_featured = $20, show_on_landing = $21, sort_order = $22,
+		    updated_by = $23, updated_at = NOW()
+		WHERE id = $24 AND COALESCE(is_active, true) = true
+		  AND (organization_id = $25 OR ($25::text = '' AND organization_id IS NULL))
 		  AND deleted_at IS NULL`,
 		service.Name, service.CategoryID, service.Description,
 		service.DurationMinutes, service.BasePrice,
@@ -409,7 +427,10 @@ func (r *Repository) Update(id string, service *models.Service, orgID string) er
 		service.DoctorOfferingCommissionType, service.DoctorOfferingCommissionValue,
 		service.TherapistOfferingCommissionType, service.TherapistOfferingCommissionValue,
 		service.OfferingPrice,
-		service.RequiresDoctor, updatedByVal, id, orgID)
+		service.RequiresDoctor,
+		nullableStrPtr(service.Slug), nullableStrPtr(service.Subtitle), nullableStrPtr(service.LandingCategory),
+		nullableStrPtr(service.IconKey), service.IsFeatured, service.ShowOnLanding, service.SortOrder,
+		updatedByVal, id, orgID)
 	if err != nil {
 		return fmt.Errorf("failed to update service: %w", err)
 	}
@@ -531,6 +552,7 @@ func scanService(scanner serviceScanner) (models.Service, error) {
 	var docOffType, therapistOffType sql.NullString
 	var docOffValue, therapistOffValue sql.NullFloat64
 	var offeringPrice sql.NullFloat64
+	var slug, subtitle, landingCategory, iconKey sql.NullString
 	err := scanner.Scan(
 		&service.ID, &service.Name, &service.CategoryID, &service.Description,
 		&service.DurationMinutes, &service.BasePrice,
@@ -539,12 +561,26 @@ func scanService(scanner serviceScanner) (models.Service, error) {
 		&docOffType, &docOffValue, &therapistOffType, &therapistOffValue,
 		&offeringPrice,
 		&service.RequiresDoctor, &service.IsActive,
+		&slug, &subtitle, &landingCategory, &iconKey,
+		&service.IsFeatured, &service.ShowOnLanding, &service.SortOrder,
 		&service.CreatedAt, &service.UpdatedAt,
 		&categoryID, &categoryName,
 		&categoryDescription, &categoryIsActive, &categoryCreatedAt, &categoryUpdatedAt,
 	)
 	if err != nil {
 		return models.Service{}, err
+	}
+	if slug.Valid {
+		service.Slug = &slug.String
+	}
+	if subtitle.Valid {
+		service.Subtitle = &subtitle.String
+	}
+	if landingCategory.Valid {
+		service.LandingCategory = &landingCategory.String
+	}
+	if iconKey.Valid {
+		service.IconKey = &iconKey.String
 	}
 	if docOffType.Valid {
 		service.DoctorOfferingCommissionType = &docOffType.String
@@ -592,4 +628,113 @@ func nullableString(s string) interface{} {
 		return nil
 	}
 	return s
+}
+
+func nullableStrPtr(s *string) interface{} {
+	if s == nil || strings.TrimSpace(*s) == "" {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*s)
+	return trimmed
+}
+
+// ListPublicLanding returns active services marked show_on_landing=true
+// without exposing internal pricing fields.
+func (r *Repository) ListPublicLanding(orgID string) ([]models.PublicLandingService, error) {
+	rows, err := r.db.Query(`
+		SELECT s.id, s.slug, s.name, s.subtitle, s.landing_category, c.name,
+		       s.description, s.duration_minutes, s.icon_key,
+		       COALESCE(s.is_featured, false), COALESCE(s.sort_order, 0)
+		FROM services s
+		LEFT JOIN service_categories c ON c.id = s.category_id
+		WHERE COALESCE(s.is_active, true) = true
+		  AND COALESCE(s.show_on_landing, false) = true
+		  AND (s.organization_id = $1 OR ($1::text = '' AND s.organization_id IS NULL))
+		  AND s.deleted_at IS NULL
+		ORDER BY COALESCE(s.sort_order, 0) ASC, s.name ASC
+	`, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query public landing services: %w", err)
+	}
+	defer rows.Close()
+
+	var result []models.PublicLandingService
+	for rows.Next() {
+		var item models.PublicLandingService
+		var slug, subtitle, landingCat, catName, desc, iconKey sql.NullString
+		if err := rows.Scan(
+			&item.ID, &slug, &item.Name, &subtitle, &landingCat, &catName,
+			&desc, &item.DurationMinutes, &iconKey, &item.IsFeatured, &item.SortOrder,
+		); err != nil {
+			return nil, fmt.Errorf("failed to scan public landing service: %w", err)
+		}
+		if slug.Valid {
+			item.Slug = &slug.String
+		}
+		if subtitle.Valid {
+			item.Subtitle = &subtitle.String
+		}
+		if landingCat.Valid {
+			item.LandingCategory = &landingCat.String
+		}
+		if catName.Valid {
+			item.CategoryName = &catName.String
+		}
+		if desc.Valid {
+			item.Description = &desc.String
+		}
+		if iconKey.Valid {
+			item.IconKey = &iconKey.String
+		}
+		result = append(result, item)
+	}
+	if result == nil {
+		result = []models.PublicLandingService{}
+	}
+	return result, rows.Err()
+}
+
+// GetPublicLandingByID returns a single active service formatted for public display (no price).
+func (r *Repository) GetPublicLandingByID(id, orgID string) (*models.PublicLandingService, error) {
+	var item models.PublicLandingService
+	var slug, subtitle, landingCat, catName, desc, iconKey sql.NullString
+	err := r.db.QueryRow(`
+		SELECT s.id, s.slug, s.name, s.subtitle, s.landing_category, c.name,
+		       s.description, s.duration_minutes, s.icon_key,
+		       COALESCE(s.is_featured, false), COALESCE(s.sort_order, 0)
+		FROM services s
+		LEFT JOIN service_categories c ON c.id = s.category_id
+		WHERE s.id = $1
+		  AND COALESCE(s.is_active, true) = true
+		  AND (s.organization_id = $2 OR ($2::text = '' AND s.organization_id IS NULL))
+		  AND s.deleted_at IS NULL
+	`, id, orgID).Scan(
+		&item.ID, &slug, &item.Name, &subtitle, &landingCat, &catName,
+		&desc, &item.DurationMinutes, &iconKey, &item.IsFeatured, &item.SortOrder,
+	)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to query public landing service: %w", err)
+	}
+	if slug.Valid {
+		item.Slug = &slug.String
+	}
+	if subtitle.Valid {
+		item.Subtitle = &subtitle.String
+	}
+	if landingCat.Valid {
+		item.LandingCategory = &landingCat.String
+	}
+	if catName.Valid {
+		item.CategoryName = &catName.String
+	}
+	if desc.Valid {
+		item.Description = &desc.String
+	}
+	if iconKey.Valid {
+		item.IconKey = &iconKey.String
+	}
+	return &item, nil
 }

@@ -1,213 +1,248 @@
-import { useCmsServicesOverview } from "@/hooks/useCmsData";
-import { Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Clock, Droplets, Sparkles, Sun, Zap } from "lucide-react";
 import { motion } from "framer-motion";
+import { useCmsServicesOverview } from "@/hooks/useCmsData";
+import { usePublicLandingOverview } from "@/hooks/usePublicLanding";
 import { TiltCard } from "./TiltCard";
+import type { PublicLandingService } from "@/types/landing";
 
-const MAROON = "#6B0F1A";
-const MAROON_LIGHT = "#8B1A2A";
-const GOLD = "#C9A84C";
-const GOLD_LIGHT = "#E8C870";
-const GOLD_PALE = "#F5E6B5";
+interface ServicesSectionProps {
+  onSelectService: (serviceId?: string) => void;
+}
 
-export function ServicesSection() {
-  const { data: services } = useCmsServicesOverview();
+const CATEGORY_LABELS: Record<string, string> = {
+  all: "Semua",
+  wajah_kulit: "Perawatan Wajah",
+  laser_anti_aging: "Laser & Anti-Aging",
+  pembentukan_tubuh: "Tubuh & Wellness",
+  perawatan_kaki: "Perawatan Kaki",
+};
 
-  const defaultServices = [
-    {
-      id: "1",
-      name: "Perawatan Wajah",
-      short_description: "Peremajaan kulit dengan perawatan wajah canggih yang disesuaikan dengan jenis kulit Anda.",
-      image_url: null,
-      icon: "💆",
-    },
-    {
-      id: "2",
-      name: "Perawatan Laser",
-      short_description: "Teknologi laser terkini untuk hair removal, peremajaan kulit, dan lainnya.",
-      image_url: null,
-      icon: "✨",
-    },
-    {
-      id: "3",
-      name: "Pembentukan Tubuh",
-      short_description: "Dapatkan bentuk tubuh ideal dengan perawatan body contouring non-invasif.",
-      image_url: null,
-      icon: "💫",
-    },
-    {
-      id: "4",
-      name: "Solusi Anti-Penuaan",
-      short_description: "Kembalikan masa muda dengan perawatan anti-aging komprehensif dan suntikan.",
-      image_url: null,
-      icon: "🌟",
-    },
-    {
-      id: "5",
-      name: "Perawatan Kulit",
-      short_description: "Produk skincare medical-grade dan perawatan untuk hasil yang tahan lama.",
-      image_url: null,
-      icon: "💎",
-    },
-    {
-      id: "6",
-      name: "Peningkatan Kecantikan",
-      short_description: "Peningkatan halus yang menonjolkan kecantikan alami dan kepercayaan diri Anda.",
-      image_url: null,
-      icon: "🌸",
-    },
-  ];
+const FALLBACK_SERVICES: PublicLandingService[] = [
+  {
+    id: "",
+    name: "Perawatan Wajah",
+    subtitle: "Signature Deep Cleansing & Glow",
+    landing_category: "wajah_kulit",
+    duration_minutes: 60,
+    description:
+      "Peremajaan kulit dengan perawatan wajah canggih yang disesuaikan dengan jenis kulit Anda untuk kelembapan dan kilau alami.",
+    is_featured: true,
+    sort_order: 1,
+  },
+  {
+    id: "",
+    name: "Perawatan Laser",
+    subtitle: "Laser Rejuvenation & Hair Removal",
+    landing_category: "laser_anti_aging",
+    duration_minutes: 45,
+    description:
+      "Teknologi laser terkini untuk hair removal, peremajaan kulit, penyamaran noda hitam, dan mengecilkan pori-pori.",
+    is_featured: true,
+    sort_order: 2,
+  },
+  {
+    id: "",
+    name: "Pembentukan Tubuh",
+    subtitle: "Non-Invasive Body Contouring",
+    landing_category: "pembentukan_tubuh",
+    duration_minutes: 60,
+    description:
+      "Dapatkan bentuk tubuh ideal dan lebih kencang dengan perawatan body contouring non-invasif yang nyaman.",
+    is_featured: false,
+    sort_order: 3,
+  },
+  {
+    id: "",
+    name: "Solusi Anti-Penuaan",
+    subtitle: "Skin Lifting & Collagen Boost",
+    landing_category: "laser_anti_aging",
+    duration_minutes: 75,
+    description:
+      "Kembalikan masa muda dan kekencangan kulit wajah dengan perawatan anti-aging komprehensif dan stimulasi kolagen.",
+    is_featured: false,
+    sort_order: 4,
+  },
+  {
+    id: "",
+    name: "Perawatan Kulit",
+    subtitle: "Medical-Grade Skin Therapy",
+    landing_category: "wajah_kulit",
+    duration_minutes: 50,
+    description:
+      "Produk skincare medical-grade dan perawatan intensif untuk hidrasi mendalam dan hasil sehat yang tahan lama.",
+    is_featured: false,
+    sort_order: 5,
+  },
+  {
+    id: "",
+    name: "Peningkatan Kecantikan",
+    subtitle: "Natural Radiance Enhancement",
+    landing_category: "wajah_kulit",
+    duration_minutes: 45,
+    description:
+      "Peningkatan estetika halus yang menonjolkan kecantikan alami dan meningkatkan rasa percaya diri Anda.",
+    is_featured: false,
+    sort_order: 6,
+  },
+];
 
-  const serviceIcons = ["💆", "✨", "💫", "🌟", "💎", "🌸"];
-  const displayServices = services && services.length > 0 ? services : defaultServices;
+function renderCategoryIcon(category?: string | null) {
+  switch (category) {
+    case "laser_anti_aging":
+      return <Zap className="w-7 h-7 text-gold-400" />;
+    case "pembentukan_tubuh":
+      return <Sun className="w-7 h-7 text-gold-400" />;
+    case "wajah_kulit":
+      return <Droplets className="w-7 h-7 text-gold-400" />;
+    default:
+      return <Sparkles className="w-7 h-7 text-gold-400" />;
+  }
+}
 
-  const containerVariants: any = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-  };
+export function ServicesSection({ onSelectService }: ServicesSectionProps) {
+  const [activeFilter, setActiveFilter] = useState<string>("all");
+  const { data: overview } = usePublicLandingOverview();
+  const { data: cmsServices } = useCmsServicesOverview();
 
-  const itemVariants: any = {
-    hidden: { opacity: 0, y: 50 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
-  };
+  const services: PublicLandingService[] = useMemo(() => {
+    if (overview?.services && overview.services.length > 0) {
+      return overview.services;
+    }
+    if (cmsServices && cmsServices.length > 0) {
+      return cmsServices.map((item, idx) => ({
+        id: item.id,
+        name: item.name,
+        subtitle: "Perawatan Estetika Pilihan",
+        landing_category: "wajah_kulit",
+        description: item.short_description,
+        duration_minutes: 60,
+        is_featured: idx < 2,
+        sort_order: item.display_order ?? idx,
+      }));
+    }
+    return FALLBACK_SERVICES;
+  }, [overview?.services, cmsServices]);
+
+  const filterKeys = useMemo(() => {
+    const keys = new Set<string>(["all"]);
+    services.forEach((svc) => {
+      if (svc.landing_category) {
+        keys.add(svc.landing_category);
+      }
+    });
+    return Array.from(keys);
+  }, [services]);
+
+  const filtered = useMemo(() => {
+    if (activeFilter === "all") return services;
+    return services.filter((s) => s.landing_category === activeFilter);
+  }, [services, activeFilter]);
 
   return (
     <section
       id="services"
-      className="py-20 relative overflow-hidden"
-      style={{
-        background: `linear-gradient(180deg, #FDF8F0 0%, #F9F0E4 50%, #FDF8F0 100%)`,
-      }}
+      className="py-20 lg:py-28 bg-cream-200/65 border-t border-cream-300/70"
     >
-      <div className="container mx-auto px-4">
-        {/* Section header */}
-        <motion.div 
-          initial={{ opacity: 0, y: 30 }}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header & Category Filters */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-16"
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.7 }}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12"
         >
-          <span
-            className="text-sm font-semibold uppercase tracking-[0.2em]"
-            style={{ color: GOLD }}
-          >
-            ✦ Layanan Kami ✦
-          </span>
-          <h2
-            className="text-3xl md:text-4xl font-bold mt-3 mb-4"
-            style={{ color: MAROON }}
-          >
-            Perawatan Estetika Premium
-          </h2>
-          <div className="flex items-center justify-center mb-4">
-            <div className="h-0.5 w-20" style={{ background: `linear-gradient(to right, transparent, ${GOLD}, transparent)` }} />
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-700 block mb-2">
+              ✦ Layanan Unggulan ✦
+            </span>
+            <h2 className="font-serif text-3xl sm:text-5xl font-semibold text-burgundy-800">
+              Perawatan Estetika Premium
+            </h2>
+            <p className="text-burgundy-950/75 text-sm sm:text-base mt-2 max-w-xl">
+              Jelajahi rangkaian perawatan profesional kami berdasarkan kebutuhan kulit Anda, dan
+              jadwalkan sesi konsultasi dalam satu klik.
+            </p>
           </div>
-          <p className="max-w-2xl mx-auto" style={{ color: "#6b4c40" }}>
-            Temukan berbagai perawatan profesional yang dirancang untuk meningkatkan
-            kecantikan alami dan kepercayaan diri Anda.
-          </p>
+
+          {/* Category Filter Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {filterKeys.map((key) => {
+              const isActive = activeFilter === key;
+              const label =
+                CATEGORY_LABELS[key] ||
+                key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActiveFilter(key)}
+                  className={`px-5 py-2.5 rounded-full text-xs sm:text-sm transition-all whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? "font-semibold bg-burgundy-800 text-cream-50 shadow-sm"
+                      : "font-medium bg-cream-50 text-burgundy-900 hover:bg-burgundy-800/10 border border-cream-300"
+                  }`}
+                >
+                  {label}
+                  {key === "all" ? ` (${services.length})` : ""}
+                </button>
+              );
+            })}
+          </div>
         </motion.div>
 
-        {/* Services grid */}
-        <motion.div 
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
-          className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
-          {displayServices.map((service, index) => (
-            <motion.div
-              variants={itemVariants}
-              key={service.id}
-              style={{ perspective: 1000 }}
+        {/* Service Cards Grid (NO price displayed) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          {filtered.map((service, idx) => (
+            <TiltCard
+              key={service.id || `${service.name}-${idx}`}
+              maxTilt={8}
+              hoverScale={1.02}
+              className="bg-cream-50 border border-cream-300/90 rounded-3xl overflow-hidden shadow-luxury flex flex-col justify-between group"
             >
-              <TiltCard
-                maxTilt={10}
-                hoverScale={1.03}
-                className="group overflow-hidden rounded-2xl transition-shadow duration-300 h-full"
-                style={{
-                  background: "#fff",
-                  border: `1px solid rgba(201, 168, 76, 0.2)`,
-                  boxShadow: `0 4px 20px rgba(107,15,26,0.08)`,
-                }}
-              >
-              {/* Image / placeholder */}
-              <div
-                className="h-48 flex items-center justify-center relative overflow-hidden"
-                style={{
-                  background: `linear-gradient(135deg, ${MAROON} 0%, ${MAROON_LIGHT} 60%, #5a0f1a 100%)`,
-                }}
-              >
-                {/* Gold shimmer overlay on hover */}
-                <div
-                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                  style={{
-                    background: `linear-gradient(135deg, rgba(201,168,76,0.2) 0%, transparent 60%)`,
-                  }}
-                />
-                {service.image_url ? (
-                  <img
-                    src={service.image_url}
-                    alt={service.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
-                ) : (
-                  <div className="text-center">
-                    <span className="text-5xl block mb-2 group-hover:scale-110 transition-transform duration-300">
-                      {(service as any).icon || serviceIcons[index % serviceIcons.length]}
+              <div>
+                <div className="bg-burgundy-mesh px-6 py-7 border-b border-gold-500/25">
+                  <div className="flex items-center justify-between">
+                    <div className="w-12 h-12 rounded-2xl bg-burgundy-950/75 border border-gold-400/40 flex items-center justify-center group-hover:scale-105 transition-transform">
+                      {renderCategoryIcon(service.landing_category)}
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-burgundy-950/80 border border-gold-500/30 text-gold-300 text-xs font-medium">
+                      <Clock className="w-3.5 h-3.5" />
+                      {service.duration_minutes || 60} Menit
                     </span>
-                    {/* Gold frame decoration */}
-                    <div
-                      className="w-12 h-0.5 mx-auto transition-all duration-500 group-hover:w-24 group-hover:opacity-80"
-                      style={{ background: `linear-gradient(to right, transparent, ${GOLD}, transparent)` }}
-                    />
                   </div>
-                )}
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-gold-300/80 mt-5">
+                    {service.subtitle || service.category_name || "Estetika Profesional"}
+                  </p>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-cream-50 mt-0.5">
+                    {service.name}
+                  </h3>
+                </div>
+
+                <div className="p-6">
+                  <p className="text-sm text-burgundy-950/75 leading-relaxed">
+                    {service.description ||
+                      "Perawatan estetika modern yang disesuaikan dengan kondisi dan kebutuhan kulit Anda."}
+                  </p>
+                </div>
               </div>
 
-              {/* Content */}
-              <div className="p-6">
-                <h3
-                  className="text-xl font-semibold mb-2 transition-colors duration-200"
-                  style={{ color: MAROON }}
+              <div className="px-6 pb-6 pt-3 border-t border-cream-200/80 flex items-center justify-between gap-3">
+                <span className="text-xs font-medium text-burgundy-800/75">
+                  Konsultasi &amp; Tindakan Personal
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelectService(service.id || undefined)}
+                  className="px-4 py-2.5 rounded-xl bg-burgundy-800 hover:bg-burgundy-700 text-gold-300 text-xs font-semibold transition-colors cursor-pointer shrink-0"
                 >
-                  {service.name}
-                </h3>
-                <div
-                  className="w-8 h-0.5 mb-3 transition-all duration-300 group-hover:w-16"
-                  style={{ background: GOLD }}
-                />
-                <p className="text-sm leading-relaxed" style={{ color: "#6b4c40" }}>
-                  {service.short_description}
-                </p>
+                  Pilih Layanan →
+                </button>
               </div>
             </TiltCard>
-            </motion.div>
           ))}
-        </motion.div>
-
-        {/* Bottom note */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.4 }}
-          className="text-center mt-12"
-        >
-          <motion.div
-            whileHover={{ scale: 1.05 }}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm cursor-pointer shadow-sm hover:shadow-md transition-shadow"
-            style={{
-              background: `linear-gradient(135deg, rgba(107,15,26,0.07) 0%, rgba(201,168,76,0.1) 100%)`,
-              border: `1px solid rgba(201, 168, 76, 0.25)`,
-              color: MAROON,
-            }}
-          >
-            <Sparkles className="w-4 h-4" style={{ color: GOLD }} />
-            Hubungi kami via WhatsApp untuk info lebih lanjut tentang layanan kami
-          </motion.div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

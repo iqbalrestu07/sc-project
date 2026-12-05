@@ -1,121 +1,57 @@
-import { MessageCircle, Calendar, Sparkles } from "lucide-react";
-import { useCmsCta, useCmsContact } from "@/hooks/useCmsData";
+import { Calendar, MessageCircle, Sparkles } from "lucide-react";
+import { useCmsContact, useCmsCta } from "@/hooks/useCmsData";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { trackEvent } from "@/lib/analytics";
 
-const MAROON = "#6B0F1A";
-const MAROON_DARK = "#3D0610";
-const GOLD = "#C9A84C";
-const GOLD_LIGHT = "#E8C870";
-const GOLD_PALE = "#F5E6B5";
+interface CtaSectionProps {
+  onOpenBooking: () => void;
+}
 
-export function CtaSection() {
+export function CtaSection({ onOpenBooking }: CtaSectionProps) {
   const { data: cta } = useCmsCta();
   const { data: contact } = useCmsContact();
   const whatsappUrl = cta?.whatsapp_url || buildWhatsAppUrl(contact?.whatsapp_number);
 
   return (
-    <section className="py-24 relative overflow-hidden">
-      {/* Background */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(135deg, ${MAROON_DARK} 0%, ${MAROON} 50%, #5a0f1a 100%)`,
-        }}
-      />
-      {/* Gold glow top center */}
-      <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[300px]"
-        style={{
-          background: `radial-gradient(ellipse, rgba(201,168,76,0.2) 0%, transparent 70%)`,
-        }}
-      />
-      {/* Decorative circles */}
-      <div
-        className="absolute top-0 left-0 w-64 h-64 rounded-full -translate-x-1/2 -translate-y-1/2"
-        style={{ background: `rgba(201, 168, 76, 0.06)`, border: `1px solid rgba(201,168,76,0.12)` }}
-      />
-      <div
-        className="absolute bottom-0 right-0 w-96 h-96 rounded-full translate-x-1/2 translate-y-1/2"
-        style={{ background: `rgba(201, 168, 76, 0.05)`, border: `1px solid rgba(201,168,76,0.1)` }}
-      />
+    <section className="py-24 relative overflow-hidden bg-burgundy-mesh text-cream-100">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+        <div className="mb-8">
+          <span className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-gold-300 to-gold-500 shadow-gold-glow">
+            <Sparkles className="w-10 h-10 text-burgundy-950" />
+          </span>
+        </div>
 
-      <div className="container mx-auto px-4 relative z-10">
-        <div className="max-w-3xl mx-auto text-center">
-          {/* Icon */}
-          <div className="mb-8">
-            <span
-              className="inline-flex items-center justify-center w-20 h-20 rounded-full"
-              style={{
-                background: `linear-gradient(135deg, ${GOLD} 0%, ${GOLD_LIGHT} 100%)`,
-                boxShadow: `0 4px 32px rgba(201,168,76,0.5)`,
-              }}
-            >
-              <Sparkles className="w-10 h-10" style={{ color: MAROON }} />
-            </span>
-          </div>
+        <h2 className="font-serif text-3xl sm:text-5xl font-semibold text-cream-50 mb-5">
+          {cta?.headline || "Siap Untuk Tampil Lebih Bercahaya?"}
+        </h2>
 
-          {/* Gold divider */}
-          <div className="flex items-center justify-center gap-4 mb-6">
-            <div className="h-px w-20" style={{ background: `linear-gradient(to right, transparent, ${GOLD})` }} />
-            <span style={{ color: GOLD }}>✦</span>
-            <div className="h-px w-20" style={{ background: `linear-gradient(to left, transparent, ${GOLD})` }} />
-          </div>
+        <p className="text-cream-200/80 text-base sm:text-lg mb-10 max-w-2xl mx-auto leading-relaxed">
+          {cta?.subtext ||
+            "Jadwalkan konsultasi Anda hari ini atau hubungi tim kami langsung melalui WhatsApp untuk mendapatkan rekomendasi perawatan terbaik."}
+        </p>
 
-          {/* Headline */}
-          <h2
-            className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6"
-            style={{
-              background: `linear-gradient(135deg, ${GOLD_PALE} 0%, ${GOLD_LIGHT} 50%, ${GOLD} 100%)`,
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-            }}
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <button
+            type="button"
+            data-magnetic
+            onClick={onOpenBooking}
+            className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-burgundy-950 font-bold text-base shadow-gold-glow transition-all cursor-pointer"
           >
-            {cta?.headline || "Siap Untuk Tampil Lebih Cantik?"}
-          </h2>
+            <Calendar className="h-5 w-5" />
+            <span>{cta?.cta_primary_text || "Buat Janji Sekarang"}</span>
+          </button>
 
-          {/* Subtext */}
-          <p
-            className="text-lg md:text-xl mb-10 leading-relaxed"
-            style={{ color: "rgba(245, 230, 181, 0.8)" }}
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-magnetic
+            onClick={() => trackEvent("whatsapp_click", { source: "bottom_cta" })}
+            className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full border border-gold-400/50 bg-burgundy-950/60 hover:bg-burgundy-900 text-cream-50 font-semibold text-base transition-all"
           >
-            {cta?.subtext ||
-              "Jadwalkan konsultasi gratis Anda hari ini dan biarkan tim ahli kami membuat rencana perawatan kecantikan yang sempurna untuk Anda."}
-          </p>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 text-lg px-8 py-4 rounded-full font-bold transition-all duration-300 hover:scale-105 hover:shadow-2xl"
-              style={{
-                background: `linear-gradient(135deg, ${GOLD} 0%, ${GOLD_LIGHT} 100%)`,
-                color: MAROON,
-                boxShadow: `0 4px 24px rgba(201, 168, 76, 0.5)`,
-              }}
-            >
-              <Calendar className="h-5 w-5" />
-              {cta?.cta_primary_text || "Buat Janji Sekarang"}
-            </a>
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 text-lg px-8 py-4 rounded-full font-semibold transition-all duration-300 hover:scale-105"
-              style={{
-                border: `2px solid rgba(201, 168, 76, 0.55)`,
-                color: GOLD_LIGHT,
-                background: "rgba(201, 168, 76, 0.08)",
-                backdropFilter: "blur(8px)",
-              }}
-            >
-              <MessageCircle className="h-5 w-5" />
-              {cta?.cta_secondary_text || "Chat via WhatsApp"}
-            </a>
-          </div>
+            <MessageCircle className="h-5 w-5 text-emerald-300" />
+            <span>{cta?.cta_secondary_text || "Chat via WhatsApp"}</span>
+          </a>
         </div>
       </div>
     </section>

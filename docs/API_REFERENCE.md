@@ -852,6 +852,84 @@ Import data dari Excel. `multipart/form-data` field: `file`
 
 ---
 
+## Public Landing, Skin Quiz & Online Booking
+
+### GET `/public/landing-overview` — Public (`?org=<slug>`)
+
+Mengembalikan layanan aktif dengan `show_on_landing = true` (**tanpa field harga**), promo aktif pada window `NOW() BETWEEN starts_at AND ends_at`, serta daftar slot jam operasional klinik (`clinic_slots`). Di-cache di memory (TTL 5 menit) dengan invalidasi otomatis saat layanan/promo diubah.
+
+### GET `/public/appointments/available-slots` — Public (`?org=<slug>&date=YYYY-MM-DD&service_id=uuid`)
+
+Menghitung slot waktu klinik (`Asia/Jakarta`) yang masih tersedia berdasarkan durasi layanan dan jadwal `appointments` aktif.
+
+### POST `/public/appointments` — Public (`?org=<slug>`, Rate Limited)
+
+Membuat reservasi online langsung ke tabel `appointments` (`source = 'online_booking'`, `status = 'scheduled'`) dan mencocokkan/membuat record `patients` berdasarkan nomor WhatsApp/HP.
+
+**Body:**
+
+```json
+{
+  "service_id": "uuid",
+  "quiz_submission_id": "uuid (optional)",
+  "promo_code": "SHASI20 (optional)",
+  "patient_name": "Rina Kartika",
+  "patient_phone": "08123456789",
+  "preferred_date": "2026-12-10",
+  "preferred_time": "10:00",
+  "notes": "..."
+}
+```
+
+### GET `/public/skin-quiz/config` — Public (`?org=<slug>`)
+
+Mengembalikan pertanyaan aktif (`quiz_questions`) dari **scenario yang sedang aktif** (`quiz_scenarios.is_active = true`) beserta opsi & `tag_key` (`quiz_options`).
+
+### POST `/public/skin-quiz/evaluate` — Public (`?org=<slug>`, Rate Limited)
+
+Mengevaluasi `selected_tags` terhadap `quiz_recommendation_rules` aktif pada **scenario yang sedang aktif** (match count tertinggi → `priority` terkecil → fallback `is_fallback = true`), mencatat `quiz_submissions`, dan mengembalikan `submission_id` serta layanan rekomendasi (**tanpa harga**).
+
+---
+
+## Promotions (Structured Voucher Codes) 🔒
+
+### GET `/promotions` 🔒
+
+Daftar semua promo organisasi.
+
+### POST `/promotions` 🔒 cms:write
+
+### PUT `/promotions/:id` 🔒 cms:write
+
+### DELETE `/promotions/:id` 🔒 cms:write
+
+---
+
+## Skin Quiz Builder & Analytics 🔒
+
+### GET/POST/PUT/DELETE `/skin-quiz/scenarios` 🔒 (`cms:write` untuk mutasi)
+
+Mengelola wadah **Quiz Scenario** (`quiz_scenarios`).
+
+- `POST /skin-quiz/scenarios/generate-from-services` 🔒 `cms:write` — menganalisa layanan aktif klinik, membuat scenario beserta pertanyaan, opsi, dan aturan rekomendasi 1-per-1, sekaligus mengaktifkan `show_on_landing = true` pada layanan terkait.
+- `PATCH /skin-quiz/scenarios/:id/status` 🔒 `cms:write` — mengaktifkan (`{ "is_active": true }`, otomatis menonaktifkan scenario lain) atau menonaktifkan (`{ "is_active": false }`) scenario.
+
+### GET/POST/PUT/DELETE `/skin-quiz/questions` 🔒 (`cms:write` untuk mutasi)
+
+Mendukung filter `?scenario_id=<uuid>`.
+
+### POST/PUT/DELETE `/skin-quiz/options` 🔒 `cms:write`
+
+### GET/POST/PUT/DELETE `/skin-quiz/rules` 🔒 (`cms:write` untuk mutasi)
+
+Mendukung filter `?scenario_id=<uuid>`.
+
+### GET `/skin-quiz/analytics` 🔒
+
+Ringkasan `total_submissions`, `converted_bookings`, `conversion_rate_pct`, `top_tags`, dan `top_recommended_services`.
+
+---
+
 ## Health Check
 
 ### GET `/health` — Public
@@ -860,4 +938,4 @@ Import data dari Excel. `multipart/form-data` field: `file`
 
 ---
 
-_Last updated: 2026-08-01_
+_Last updated: 2026-12-05_

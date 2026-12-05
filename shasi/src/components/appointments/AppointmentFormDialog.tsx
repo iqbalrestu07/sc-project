@@ -179,6 +179,22 @@ export function AppointmentFormDialog({
           </DialogTitle>
         </DialogHeader>
 
+        {appointment?.source === "online_booking" && (
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 space-y-1">
+            <div className="font-semibold">
+              Reservasi Online {appointment.booking_code ? `(${appointment.booking_code})` : ""}
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {appointment.promo_code && (
+                <span>
+                  Voucher: <strong className="font-mono">{appointment.promo_code}</strong>
+                </span>
+              )}
+              {appointment.quiz_submission_id && <span>Terhubung dengan hasil Skin Quiz</span>}
+            </div>
+          </div>
+        )}
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField

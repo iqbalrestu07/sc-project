@@ -12,6 +12,8 @@
 
 ## 📁 Daftar Dokumen
 
+### 1. Core Architecture & Reference
+
 | Dokumen                                                         | Deskripsi                                                                |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`AGENTS.md`](../AGENTS.md)                                     | Context lengkap project untuk AI agent (entry point utama)               |
@@ -22,15 +24,28 @@
 | [`docs/DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md)               | Schema semua tabel PostgreSQL + konvensi data                            |
 | [`docs/API_REFERENCE.md`](./API_REFERENCE.md)                   | Referensi semua endpoint API dengan request/response format              |
 | [`docs/FEATURES_AND_PROCESSES.md`](./FEATURES_AND_PROCESSES.md) | Business workflow: walk-in, queue, POS, cancel, visit notes, commissions |
-| [`docs/CLOUDFLARE_TUNNEL_SETUP.md`](./CLOUDFLARE_TUNNEL_SETUP.md) | Panduan domain & Cloudflare Tunnel (`dashboard.shasi-beauty.com`)        |
-| [`docs/CAPACITOR_WRAPPER_PLAN.md`](./CAPACITOR_WRAPPER_PLAN.md)   | Rencana arsitektur wrapper mobile/tablet & printer thermal Bluetooth      |
-| [`docs/CAPACITOR_MOBILE_GUIDE.md`](./CAPACITOR_MOBILE_GUIDE.md)   | Panduan build APK, Git hygiene, & operasional printer thermal Bluetooth   |
+| [`docs/3D_LANDING_PAGE.md`](./3D_LANDING_PAGE.md)               | Arsitektur 3D Landing Page (`2d` / `hero3d` / `full3d`), Three.js & R3F |
+
+### 2. Setup, Mobile & Infrastructure
+
+| Dokumen                                                           | Deskripsi                                                               |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`docs/CLOUDFLARE_TUNNEL_SETUP.md`](./CLOUDFLARE_TUNNEL_SETUP.md) | Panduan domain & Cloudflare Tunnel (`dashboard.shasi-beauty.com`)       |
+| [`docs/CAPACITOR_WRAPPER_PLAN.md`](./CAPACITOR_WRAPPER_PLAN.md)   | Rencana arsitektur wrapper mobile/tablet & printer thermal Bluetooth    |
+| [`docs/CAPACITOR_MOBILE_GUIDE.md`](./CAPACITOR_MOBILE_GUIDE.md)   | Panduan build APK, Git hygiene, & operasional printer thermal Bluetooth |
+
+### 3. Checkpoints & Improvement Plans (`docs/improvement/`)
+
+| Dokumen / Folder                                                                 | Deskripsi                                                                  |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [`docs/WhatsApp_Omnichannel_Checkpoint.md`](./WhatsApp_Omnichannel_Checkpoint.md)| Catatan checkpoint pengembangan fitur WhatsApp & Omnichannel               |
+| [`docs/improvement/landing-redesign/`](./improvement/landing-redesign/README.md) | TSD-1, Implementation Plan, Prototipe UI, dan Task Breakdown Redesign Landing Page |
 
 ---
 
 ## 🏗️ Gambaran Arsitektur
 
-```
+```text
 ┌─────────────────────────────────────────────┐
 │               sc-project (monorepo)          │
 │                                             │
@@ -77,6 +92,8 @@ npm run dev
 
 **Untuk eksplorasi codebase frontend:** → Baca [`FRONTEND_STRUCTURE.md`](./FRONTEND_STRUCTURE.md)
 
+**Untuk mengerjakan redesign landing page:** → Baca [`docs/improvement/landing-redesign/README.md`](./improvement/landing-redesign/README.md)
+
 ---
 
-_Last updated: 2026-08-01_
+_Last updated: 2026-12-05_

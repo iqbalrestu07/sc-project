@@ -210,4 +210,36 @@ export const API_ENDPOINTS = {
         MARK_AS_READ: (id: string) => `/omni/conversations/${id}/read`,
         WS: (orgId: string) => `/omni/ws?org_id=${orgId}`,
     },
+
+    // Public Landing, Skin Quiz & Online Booking
+    PUBLIC: {
+        LANDING_OVERVIEW: "/public/landing-overview",
+        SKIN_QUIZ_CONFIG: "/public/skin-quiz/config",
+        SKIN_QUIZ_EVALUATE: "/public/skin-quiz/evaluate",
+        AVAILABLE_SLOTS: "/public/appointments/available-slots",
+        BOOKINGS: "/public/appointments",
+    },
+
+    // Admin Promotions
+    PROMOTIONS: {
+        LIST: "/promotions",
+        CREATE: "/promotions",
+        UPDATE: (id: string) => `/promotions/${id}`,
+        DELETE: (id: string) => `/promotions/${id}`,
+    },
+
+    // Admin Skin Quiz Builder & Analytics
+    SKIN_QUIZ: {
+        SCENARIOS: "/skin-quiz/scenarios",
+        SCENARIO_GENERATE: "/skin-quiz/scenarios/generate-from-services",
+        SCENARIO_DETAIL: (id: string) => `/skin-quiz/scenarios/${id}`,
+        SCENARIO_STATUS: (id: string) => `/skin-quiz/scenarios/${id}/status`,
+        QUESTIONS: "/skin-quiz/questions",
+        QUESTION_DETAIL: (id: string) => `/skin-quiz/questions/${id}`,
+        OPTIONS: "/skin-quiz/options",
+        OPTION_DETAIL: (id: string) => `/skin-quiz/options/${id}`,
+        RULES: "/skin-quiz/rules",
+        RULE_DETAIL: (id: string) => `/skin-quiz/rules/${id}`,
+        ANALYTICS: "/skin-quiz/analytics",
+    },
 };

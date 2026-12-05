@@ -1,28 +1,21 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Menu, MessageCircle, X } from "lucide-react";
 import { usePublicClinicInfo } from "@/hooks/usePublicClinicInfo";
 import { useCmsContact } from "@/hooks/useCmsData";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
-// ─── Maroon & Gold Design Tokens ─────────────────────────────────────────────
-const COLORS = {
-  maroon: "#6B0F1A",
-  maroonLight: "#8B1A2A",
-  maroonDark: "#4A0A12",
-  gold: "#C9A84C",
-  goldLight: "#E8C870",
-  goldPale: "#F5E6B5",
-  cream: "#FDF8F0",
-};
+interface LandingHeaderProps {
+  onOpenBooking: () => void;
+}
 
-export function LandingHeader() {
+export function LandingHeader({ onOpenBooking }: LandingHeaderProps) {
   const { orgSlug } = useParams<{ orgSlug?: string }>();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { data: clinicInfo } = usePublicClinicInfo();
   const { data: contact } = useCmsContact();
+
   const logoSrc = clinicInfo?.logo_url || "/logo.png";
   const brandName = clinicInfo?.clinic_name || "Shasi Beauty Care";
   const whatsappUrl = buildWhatsAppUrl(contact?.whatsapp_number);
@@ -36,7 +29,8 @@ export function LandingHeader() {
   const navLinks = [
     { href: "#about", label: "Tentang" },
     { href: "#services", label: "Layanan" },
-    { href: "#promotions", label: "Promosi" },
+    { href: "#analisis-kulit", label: "Analisis Kulit", badge: "Interaktif" },
+    { href: "#promotions", label: "Promo" },
     { href: "#testimonials", label: "Testimoni" },
     { href: "#contact", label: "Kontak" },
   ];
@@ -49,131 +43,146 @@ export function LandingHeader() {
 
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
-      style={{
-        background: scrolled ? `rgba(61, 6, 16, 0.58)` : "transparent",
-        backdropFilter: scrolled ? "blur(16px)" : "none",
-        borderBottom: scrolled
-          ? `1px solid rgba(201, 168, 76, 0.3)`
-          : "1px solid transparent",
-        boxShadow: scrolled ? "0 4px 24px rgba(0,0,0,0.3)" : "none",
-      }}
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 border-b ${
+        scrolled
+          ? "bg-burgundy-950/90 backdrop-blur-xl border-gold-500/25 shadow-xl"
+          : "bg-burgundy-950/70 backdrop-blur-lg border-gold-500/15"
+      }`}
     >
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16 md:h-20">
-          {/* Logo */}
-          <Link to={orgSlug ? `/${orgSlug}` : "/"} className="flex items-center gap-3">
-            <img
-              src={logoSrc}
-              alt={`${brandName} logo`}
-              className="w-10 h-10 rounded-full object-cover"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = "/logo.png";
-              }}
-            />
-            <span
-              className="font-bold text-lg tracking-wide hidden sm:block"
-              style={{
-                background: `linear-gradient(135deg, ${COLORS.goldLight} 0%, ${COLORS.gold} 100%)`,
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-              }}
-            >
-              {brandName}
-            </span>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-20">
+          {/* Brand Logo */}
+          <Link
+            to={orgSlug ? `/${orgSlug}` : "/"}
+            data-magnetic
+            className="flex items-center gap-3 group"
+          >
+            <div className="w-11 h-11 rounded-full bg-cream-50 border-2 border-gold-500 flex items-center justify-center shadow-sm group-hover:rotate-6 transition-transform duration-300 overflow-hidden">
+              <img
+                src={logoSrc}
+                alt={`${brandName} logo`}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = "/logo.png";
+                }}
+              />
+            </div>
+            <div>
+              <span className="font-serif text-xl sm:text-2xl font-semibold tracking-wide text-gold-400 block leading-none">
+                {brandName}
+              </span>
+              <span className="text-[10px] uppercase tracking-[0.22em] text-cream-200/75 block mt-1">
+                Aesthetic &amp; Skin Clinic
+              </span>
+            </div>
           </Link>
 
-          {/* Desktop nav */}
-          <nav className="hidden md:flex items-center gap-8">
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-cream-100/90">
             {navLinks.map((link) => (
               <button
                 key={link.href}
+                type="button"
+                data-magnetic
                 onClick={() => scrollToSection(link.href)}
-                className="text-sm font-medium transition-all duration-200 hover:scale-105"
-                style={{ color: "rgba(245, 230, 181, 0.85)" }}
-                onMouseEnter={(e) =>
-                  ((e.target as HTMLElement).style.color = COLORS.goldLight)
-                }
-                onMouseLeave={(e) =>
-                  ((e.target as HTMLElement).style.color =
-                    "rgba(245, 230, 181, 0.85)")
-                }
+                className="hover:text-gold-400 transition-colors py-2 flex items-center gap-1.5 cursor-pointer"
               >
-                {link.label}
+                <span>{link.label}</span>
+                {link.badge && (
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-gold-500/20 text-gold-300 border border-gold-400/30">
+                    {link.badge}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
 
-          {/* CTA */}
-          <div className="flex items-center gap-4">
+          {/* Right CTAs */}
+          <div className="hidden md:flex items-center gap-2.5">
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden md:inline-flex items-center px-5 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 hover:scale-105 hover:shadow-lg"
-              style={{
-                background: `linear-gradient(135deg, ${COLORS.gold} 0%, ${COLORS.goldLight} 100%)`,
-                color: COLORS.maroon,
-                boxShadow: `0 2px 12px rgba(201, 168, 76, 0.35)`,
-              }}
+              data-magnetic
+              title="Chat via WhatsApp"
+              className="p-2.5 rounded-full text-cream-100 hover:text-gold-300 bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 transition-all flex items-center gap-1.5 text-xs"
             >
-              Book Now
+              <MessageCircle className="w-4 h-4 text-gold-400" />
+              <span className="hidden xl:inline">WhatsApp</span>
             </a>
 
-            {/* Mobile menu button */}
             <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="md:hidden p-2 rounded-lg transition-colors"
-              style={{ color: COLORS.goldLight }}
+              type="button"
+              data-magnetic
+              onClick={onOpenBooking}
+              className="px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-burgundy-950 font-semibold text-sm shadow-gold-glow transition-all cursor-pointer"
             >
-              {isMenuOpen ? (
-                <X className="w-6 h-6" />
-              ) : (
-                <Menu className="w-6 h-6" />
-              )}
+              Buat Janji
+            </button>
+          </div>
+
+          {/* Mobile Menu Trigger */}
+          <div className="flex items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={onOpenBooking}
+              className="px-3.5 py-2 rounded-full bg-gold-500 text-burgundy-950 font-semibold text-xs"
+            >
+              Buat Janji
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              aria-label="Toggle Menu"
+              className="p-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 transition-colors"
+            >
+              {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
-
-        {/* Mobile menu */}
-        {isMenuOpen && (
-          <div
-            className="md:hidden fixed inset-x-0 top-16 z-40 max-h-[calc(100svh-4rem)] overflow-y-auto px-4 py-4"
-            style={{
-              background: "rgba(61, 6, 16, 0.55)",
-              borderTop: `1px solid rgba(201, 168, 76, 0.2)`,
-              backdropFilter: "blur(14px)",
-              WebkitBackdropFilter: "blur(14px)",
-            }}
-          >
-            <nav className="flex flex-col gap-1 max-w-7xl mx-auto">
-              {navLinks.map((link) => (
-                <button
-                  key={link.href}
-                  onClick={() => scrollToSection(link.href)}
-                  className="text-sm font-medium py-3 text-left px-2 rounded-lg transition-colors"
-                  style={{ color: COLORS.goldPale }}
-                >
-                  {link.label}
-                </button>
-              ))}
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center justify-center px-5 py-3 rounded-full text-sm font-semibold"
-                style={{
-                  background: `linear-gradient(135deg, ${COLORS.gold} 0%, ${COLORS.goldLight} 100%)`,
-                  color: COLORS.maroon,
-                }}
-              >
-                Book Now
-              </a>
-            </nav>
-          </div>
-        )}
       </div>
+
+      {/* Mobile Dropdown */}
+      {isMenuOpen && (
+        <div className="lg:hidden bg-burgundy-950/95 backdrop-blur-xl border-t border-gold-500/20 px-4 pt-3 pb-6 space-y-1.5">
+          {navLinks.map((link) => (
+            <button
+              key={link.href}
+              type="button"
+              onClick={() => scrollToSection(link.href)}
+              className="w-full text-left px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium text-sm flex items-center justify-between"
+            >
+              <span>{link.label}</span>
+              {link.badge && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 border border-gold-400/30">
+                  {link.badge}
+                </span>
+              )}
+            </button>
+          ))}
+          <div className="pt-3 flex flex-col sm:flex-row gap-2">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 py-2.5 px-4 rounded-xl border border-gold-400/40 text-cream-100 text-sm font-semibold flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="w-4 h-4 text-gold-400" />
+              Chat via WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setIsMenuOpen(false);
+                onOpenBooking();
+              }}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-burgundy-950 text-sm font-bold"
+            >
+              Buat Janji
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

@@ -1,9 +1,10 @@
-import { useEffect, Suspense, lazy } from "react";
+import { useEffect, Suspense, lazy, useState } from "react";
 import Lenis from "lenis";
 import {
   HeroSection,
   AboutSection,
   ServicesSection,
+  SkinQuizSection,
   PromotionsSection,
   GallerySection,
   TestimonialsSection,
@@ -11,18 +12,25 @@ import {
   ContactSection,
   LandingHeader,
   LandingFooter,
+  BookingModal,
+  ScrollProgressBar,
+  MagneticCursorOverlay,
 } from "@/components/landing";
 import { usePublicClinicInfo } from "@/hooks/usePublicClinicInfo";
+import { useCmsHero } from "@/hooks/useCmsData";
+import { useGoogleTag } from "@/hooks/useGoogleTag";
 import { useDynamicFavicon } from "@/hooks/useDynamicFavicon";
 import { useDynamicSEO } from "@/hooks/useDynamicSEO";
 import { useDeviceCapability } from "@/hooks/useDeviceCapability";
 import { getLandingMode } from "@/config/landingMode";
+import type { BookingModalPrefill } from "@/types/landing";
 
-// Lazy-load 3D scenes (code splitting — Three.js tidak masuk main bundle)
 const Full3DScene = lazy(() => import("@/components/landing/Full3DScene"));
 
 export default function LandingPage() {
   const { data: clinicInfo } = usePublicClinicInfo();
+  const { data: hero } = useCmsHero();
+  const { trackEvent, trackBookingConversion } = useGoogleTag(hero);
   useDynamicFavicon(clinicInfo?.favicon_url);
   useDynamicSEO({
     title: clinicInfo?.clinic_name || "Shasi Beauty Care",
@@ -31,15 +39,21 @@ export default function LandingPage() {
     url: window.location.href,
   });
   const { supports3D } = useDeviceCapability();
-
-  // Determine which 3D mode to use:
-  // 1. If device doesn't support 3D → "2d" (no 3D at all)
-  // 2. Otherwise use the mode from env variable (default: "hero3d")
-  //    - "hero3d": 3D only in Hero section (HeroSection handles its own canvas)
-  //    - "full3d": single canvas scroll-journey behind all sections
-  //    - "2d":     no 3D, pure CSS/parallax
   const configMode = getLandingMode();
   const mode = supports3D ? configMode : "2d";
+
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingPrefill, setBookingPrefill] = useState<BookingModalPrefill | undefined>(undefined);
+
+  const openBooking = (prefill?: BookingModalPrefill) => {
+    trackEvent("open_booking_modal", {
+      has_prefill_service: Boolean(prefill?.serviceId),
+      has_promo_code: Boolean(prefill?.promoCode),
+      from_quiz: Boolean(prefill?.quizSubmissionId),
+    });
+    setBookingPrefill(prefill);
+    setBookingOpen(true);
+  };
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -52,51 +66,59 @@ export default function LandingPage() {
       touchMultiplier: 2,
     });
 
+    let rafId = 0;
     function raf(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      rafId = requestAnimationFrame(raf);
     }
 
-    requestAnimationFrame(raf);
+    rafId = requestAnimationFrame(raf);
 
     return () => {
+      cancelAnimationFrame(rafId);
       lenis.destroy();
     };
   }, []);
 
   return (
-    <div className="min-h-screen relative">
-      {/* ─── 3D Background Layer (full3d mode only) ──────────────────────────── */}
-      {/* Single canvas scroll-journey di belakang semua section.
-          pointer-events-none supaya HTML section di atas tetap bisa di-klik. */}
+    <div className="min-h-screen relative bg-cream-100 text-burgundy-950 selection:bg-gold-500 selection:text-burgundy-950 overflow-x-hidden">
+      <ScrollProgressBar />
+      <MagneticCursorOverlay />
+
       {mode === "full3d" && (
         <Suspense fallback={null}>
           <Full3DScene />
         </Suspense>
       )}
 
-      {/* ─── HTML Content Layer ─────────────────────────────────────────────── */}
-      <LandingHeader />
+      <LandingHeader onOpenBooking={() => openBooking()} />
 
-      {/* z-10 supaya HTML content di atas 3D canvas di full3d mode */}
       <main className={mode === "full3d" ? "relative z-10" : ""}>
-        {/*
-          HeroSection mengecek getLandingMode() sendiri:
-          - hero3d → render Hero3DScene internal
-          - full3d → skip Hero3DScene (Full3DScene sudah jadi background)
-          - 2d → skip 3D, pakai parallax CSS
-        */}
-        <HeroSection />
+        <HeroSection onOpenBooking={() => openBooking()} />
         <AboutSection />
-        <ServicesSection />
-        <PromotionsSection />
+        <ServicesSection
+          onSelectService={(serviceId) => openBooking({ serviceId })}
+        />
+        <SkinQuizSection
+          onBookRecommendation={(prefill) => openBooking(prefill)}
+        />
+        <PromotionsSection
+          onClaimPromo={(promoCode) => openBooking({ promoCode })}
+        />
         <GallerySection />
         <TestimonialsSection />
-        <CtaSection />
+        <CtaSection onOpenBooking={() => openBooking()} />
         <ContactSection />
       </main>
 
       <LandingFooter />
+
+      <BookingModal
+        open={bookingOpen}
+        prefill={bookingPrefill}
+        onBookingSuccess={trackBookingConversion}
+        onClose={() => setBookingOpen(false)}
+      />
     </div>
   );
 }
