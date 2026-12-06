@@ -12,9 +12,18 @@ import (
 
 var ErrNotFound = errors.New("transaction not found")
 
+// ListFilter scopes transaction listing to a 1-month window and optional attributes.
+type ListFilter struct {
+	From          time.Time
+	To            time.Time
+	Status        string
+	PaymentMethod string
+	Search        string
+}
+
 // Service is the public interface for the transaction module business logic.
 type Service interface {
-	List(orgID string, page, limit int) ([]TransactionWithRelations, bool, error)
+	List(orgID string, filter ListFilter, page, limit int) ([]TransactionWithRelations, bool, error)
 	Get(id, orgID string) (*TransactionWithRelations, error)
 	Create(req CreateRequest, userID *string, orgID string) (*TransactionWithRelations, error)
 	Update(id, orgID, userID string, req models.Transaction, sendWhatsApp *bool) (*TransactionWithRelations, error)
@@ -35,8 +44,8 @@ func NewService(repo ...*Repository) Service {
 	return &service{repo: NewRepository()}
 }
 
-func (s *service) List(orgID string, page, limit int) ([]TransactionWithRelations, bool, error) {
-	return s.repo.List(orgID, page, limit)
+func (s *service) List(orgID string, filter ListFilter, page, limit int) ([]TransactionWithRelations, bool, error) {
+	return s.repo.List(orgID, filter, page, limit)
 }
 
 func (s *service) Get(id, orgID string) (*TransactionWithRelations, error) {
@@ -171,14 +180,11 @@ func (s *service) Update(id, orgID, userID string, req models.Transaction, sendW
 	if req.PaymentStatus == "" {
 		req.PaymentStatus = current.PaymentStatus
 	}
-	if err := s.repo.Update(id, orgID, userID, req); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrNotFound
-		}
-		return nil, err
-	}
 	if req.PaymentStatus == "paid" && !wasPaid {
-		if err := s.repo.MarkPaidEffects(id, userID, orgID); err != nil {
+		if err := s.repo.MarkPaidAtomically(id, orgID, userID, req); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, ErrNotFound
+			}
 			return nil, err
 		}
 
@@ -187,6 +193,13 @@ func (s *service) Update(id, orgID, userID string, req models.Transaction, sendW
 			go s.sendWhatsappInvoice(updatedTx, orgID)
 		}
 		return updatedTx, nil
+	}
+
+	if err := s.repo.Update(id, orgID, userID, req); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
 	}
 
 	return s.Get(id, orgID)

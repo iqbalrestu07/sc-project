@@ -75,6 +75,8 @@ export const API_ENDPOINTS = {
         TODAY_QUEUE: "/appointments/today",
         UPDATE_STATUS: (id: string) => `/appointments/${id}/status`,
         CANCEL: (id: string) => `/appointments/${id}/cancel`,
+        PUBLIC_SERVICES: "/public/services",
+        PUBLIC_CREATE: "/public/appointments",
     },
 
     // Transactions

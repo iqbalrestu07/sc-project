@@ -44,8 +44,158 @@ type StaffSummary struct {
 	FullName string `json:"full_name"`
 }
 
+type PublicServiceSummary struct {
+	ID              string  `json:"id"`
+	Name            string  `json:"name"`
+	BasePrice       float64 `json:"base_price"`
+	DurationMinutes *int    `json:"duration_minutes,omitempty"`
+}
+
+type PublicBookingRequest struct {
+	FullName      string `json:"full_name" binding:"required"`
+	Phone         string `json:"phone" binding:"required"`
+	ServiceID     string `json:"service_id" binding:"required"`
+	ScheduledDate string `json:"scheduled_date" binding:"required"`
+	ScheduledTime string `json:"scheduled_time" binding:"required"`
+	Notes         string `json:"notes"`
+}
+
+func (r *Repository) ListPublicServices(orgID string) ([]PublicServiceSummary, error) {
+	rows, err := r.db.Query(`
+		SELECT id, name, base_price, duration_minutes
+		FROM services
+		WHERE organization_id = $1
+		  AND deleted_at IS NULL
+		  AND COALESCE(is_active, true) = true
+		ORDER BY name ASC
+	`, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list public services: %w", err)
+	}
+	defer rows.Close()
+
+	var list []PublicServiceSummary
+	for rows.Next() {
+		var s PublicServiceSummary
+		if err := rows.Scan(&s.ID, &s.Name, &s.BasePrice, &s.DurationMinutes); err != nil {
+			return nil, err
+		}
+		list = append(list, s)
+	}
+	if list == nil {
+		list = []PublicServiceSummary{}
+	}
+	return list, rows.Err()
+}
+
+func (r *Repository) CreatePublicBooking(orgID string, req PublicBookingRequest) (*AppointmentWithRelations, error) {
+	scheduledAt, err := time.ParseInLocation("2006-01-02 15:04", req.ScheduledDate+" "+req.ScheduledTime, utils.JakartaLocation)
+	if err != nil {
+		return nil, fmt.Errorf("format tanggal atau jam tidak valid (YYYY-MM-DD & HH:MM)")
+	}
+
+	tx, err := r.db.Begin()
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin booking transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	var duration int
+	err = tx.QueryRow(`
+		SELECT COALESCE(duration_minutes, 30)
+		FROM services
+		WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL
+	`, req.ServiceID, orgID).Scan(&duration)
+	if err == sql.ErrNoRows {
+		return nil, fmt.Errorf("layanan tidak ditemukan")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to verify service: %w", err)
+	}
+
+	var patientID string
+	err = tx.QueryRow(`
+		SELECT id FROM patients
+		WHERE organization_id = $1
+		  AND deleted_at IS NULL
+		  AND (phone = $2 OR whatsapp = $2)
+		ORDER BY created_at ASC
+		LIMIT 1
+	`, orgID, req.Phone).Scan(&patientID)
+
+	if err == sql.ErrNoRows {
+		patientID = utils.NewUUID()
+		patientCode := "PAT-" + strings.ToUpper(utils.NewUUID()[:8])
+		now := time.Now()
+		if _, err := tx.Exec(`
+			INSERT INTO patients (
+				id, patient_code, full_name, phone, whatsapp, is_active,
+				reminder_opt_in, organization_id, created_at, updated_at
+			) VALUES ($1, $2, $3, $4, $4, true, true, $5, $6, $6)
+		`, patientID, patientCode, req.FullName, req.Phone, orgID, now); err != nil {
+			return nil, fmt.Errorf("failed to create patient: %w", err)
+		}
+	} else if err != nil {
+		return nil, fmt.Errorf("failed to lookup patient: %w", err)
+	}
+
+	apptID := utils.NewUUID()
+	now := time.Now()
+	noteText := "[Booking Online]"
+	if trimmed := strings.TrimSpace(req.Notes); trimmed != "" {
+		noteText = "[Booking Online] " + trimmed
+	}
+
+	if _, err := tx.Exec(`
+		INSERT INTO appointments (
+			id, patient_id, service_id, scheduled_at, duration_minutes,
+			status, source, notes, organization_id, created_at, updated_at
+		) VALUES ($1, $2, $3, $4, $5, 'scheduled', 'appointment', $6, $7, $8, $8)
+	`, apptID, patientID, req.ServiceID, scheduledAt, duration, noteText, orgID, now); err != nil {
+		return nil, fmt.Errorf("failed to create appointment: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("failed to commit booking: %w", err)
+	}
+	return r.Get(apptID, orgID)
+}
+
 func NewRepository() *Repository {
 	return &Repository{db: database.DB}
+}
+
+// GetServicesByAppointments batch-loads all service names per appointment ID
+// in a single query, avoiding N+1 round trips in TodayQueue.
+func (r *Repository) GetServicesByAppointments(appointmentIDs []string) (map[string][]string, error) {
+	result := make(map[string][]string)
+	if len(appointmentIDs) == 0 {
+		return result, nil
+	}
+	rows, err := r.db.Query(`
+		SELECT t.appointment_id, svc.name
+		FROM transaction_items ti
+		JOIN transactions t ON t.id = ti.transaction_id
+		JOIN services svc ON svc.id = ti.service_id
+		WHERE t.appointment_id = ANY($1::uuid[])
+		  AND ti.service_id IS NOT NULL
+		  AND ti.deleted_at IS NULL
+		  AND t.deleted_at IS NULL
+		ORDER BY svc.name
+	`, pq.Array(appointmentIDs))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var apptID, name string
+		if err := rows.Scan(&apptID, &name); err != nil {
+			return nil, err
+		}
+		result[apptID] = append(result[apptID], name)
+	}
+	return result, rows.Err()
 }
 
 // GetServicesByAppointment returns all service names from the transaction

@@ -32,7 +32,7 @@ type ServiceConsumableGroup struct {
 	UpdatedAt      time.Time  `json:"updated_at" db:"updated_at"`
 
 	// Items populated by JOIN — not stored in this table
-	Items []ServiceConsumableGroupItem `json:"items,omitempty" db:"-"`
+	Items []ServiceConsumableGroupItem `json:"items" db:"-"`
 }
 
 // ServiceConsumableGroupItem is one alternative product that can fulfil a group's

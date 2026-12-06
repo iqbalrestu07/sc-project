@@ -76,7 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const response = await apiClient.get<{
+        const savedOrgId = apiClient.getActiveOrgId();
+        const mePromise = apiClient.get<{
           success: boolean;
           data: AuthUser & {
             org_id?: string;
@@ -84,6 +85,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             permissions?: string[];
           };
         }>(API_ENDPOINTS.AUTH.ME);
+
+        const orgsPromise = savedOrgId
+          ? apiClient
+              .get<{ success: boolean; data: OrgInfo[] }>(API_ENDPOINTS.ORGANIZATIONS.MY)
+              .catch(() => null)
+          : Promise.resolve(null);
+
+        const [response, orgResp] = await Promise.all([mePromise, orgsPromise]);
 
         if (response?.data) {
           const u = response.data;
@@ -94,27 +103,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setPermissions(u.permissions);
           }
 
-          // Restore active org from localStorage
-          const savedOrgId = apiClient.getActiveOrgId();
-          if (savedOrgId) {
-            // Load orgs list to find the saved org
-            try {
-              const orgResp = await apiClient.get<{ success: boolean; data: OrgInfo[] }>(
-                API_ENDPOINTS.ORGANIZATIONS.MY
-              );
-              const orgs = orgResp?.data ?? [];
-              setOrganizations(orgs);
-              const savedOrg = orgs.find(o => o.id === savedOrgId);
-              if (savedOrg) {
-                setActiveOrg(savedOrg);
-                setRole(savedOrg.role);
-              } else if (orgs.length > 0) {
-                setActiveOrg(orgs[0]);
-                apiClient.setActiveOrgId(orgs[0].id);
-                setRole(orgs[0].role as AppRole);
-              }
-            } catch {
-              // ignore
+          if (savedOrgId && orgResp?.data) {
+            const orgs = orgResp.data;
+            setOrganizations(orgs);
+            const savedOrg = orgs.find(o => o.id === savedOrgId);
+            if (savedOrg) {
+              setActiveOrg(savedOrg);
+              setRole(savedOrg.role);
+            } else if (orgs.length > 0) {
+              setActiveOrg(orgs[0]);
+              apiClient.setActiveOrgId(orgs[0].id);
+              setRole(orgs[0].role as AppRole);
             }
           }
         }

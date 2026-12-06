@@ -11,14 +11,33 @@ import type {
 } from "@/types/transaction";
 import { toast } from "sonner";
 
-export function useTransactions(page: number = 1, limit: number = 50) {
+export interface TransactionListFilters {
+  from?: string;
+  to?: string;
+  status?: string;
+  payment_method?: string;
+  search?: string;
+  enabled?: boolean;
+}
+
+export function useTransactions(
+  page: number = 1,
+  limit: number = 50,
+  filters: TransactionListFilters = {}
+) {
   const queryClient = useQueryClient();
+  const { from, to, status, payment_method, search, enabled = true } = filters;
 
   const transactionsQuery = useQuery({
-    queryKey: ["transactions", page, limit],
+    queryKey: ["transactions", page, limit, from, to, status, payment_method, search],
     queryFn: async () => {
       try {
         const params: Record<string, any> = { page, limit };
+        if (from) params.from = from;
+        if (to) params.to = to;
+        if (status && status !== "all") params.status = status;
+        if (payment_method && payment_method !== "all") params.payment_method = payment_method;
+        if (search) params.search = search;
         const data = await apiClient.get<ApiListResponse<TransactionWithRelations>>(
           API_ENDPOINTS.TRANSACTIONS.LIST,
           params
@@ -32,6 +51,7 @@ export function useTransactions(page: number = 1, limit: number = 50) {
         throw error;
       }
     },
+    enabled,
   });
 
   // Fetch transaction with items for detail view.

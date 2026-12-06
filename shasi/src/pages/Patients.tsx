@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { PageHeader } from "@/components/layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { UserPlus, Search, Users } from "lucide-react";
-import { usePatients } from "@/hooks/usePatients";
+import { UserPlus, Search, Users, Loader2 } from "lucide-react";
+import { useInfinitePatients, PATIENT_SEARCH_PLACEHOLDER } from "@/hooks/usePatients";
 import { PatientFormDialog, PatientList } from "@/components/patients";
 import { ServePatientDialog } from "@/components/patients/ServePatientDialog";
 import { Patient } from "@/types/patient";
@@ -12,16 +12,36 @@ import { useDebounce } from "@/hooks/useDebounce";
 
 export default function Patients() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const limit = 20; // 20 per page for better performance
+  const limit = 20;
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [servingPatient, setServingPatient] = useState<Patient | null>(null);
-  
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
   const debouncedSearch = useDebounce(searchQuery, 300);
-  const { data, isLoading } = usePatients(debouncedSearch, page, limit);
-  const patients = data?.data || [];
-  const hasNext = data?.has_next || false;
+  const {
+    patients,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    isTooShort,
+  } = useInfinitePatients(debouncedSearch, limit);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const handleEdit = (patient: Patient) => {
     setEditingPatient(patient);
@@ -59,40 +79,38 @@ export default function Patients() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Search patients by name, phone, or ID..." 
+                placeholder={PATIENT_SEARCH_PLACEHOLDER}
                 className="pl-10"
                 value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
             <Button variant="outline">Filters</Button>
           </div>
+          {isTooShort && (
+            <p className="text-xs text-muted-foreground mt-2">
+              Ketik minimal 3 huruf untuk mencari nama pasien atau nomor HP.
+            </p>
+          )}
         </CardContent>
       </Card>
 
-      {/* Patient List or Empty State */}
-      {patients.length > 0 ? (
+      {/* Patient List, Loading, or Empty State */}
+      {isTooShort ? (
+        <Card className="shadow-clinic">
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+            Input minimal 3 huruf untuk mencari nama pasien atau nomor HP.
+          </CardContent>
+        </Card>
+      ) : isLoading ? (
+        <PatientList patients={[]} onEdit={handleEdit} onServe={handleServe} isLoading={true} />
+      ) : patients.length > 0 ? (
         <div className="space-y-4">
-          <PatientList patients={patients} onEdit={handleEdit} onServe={handleServe} isLoading={isLoading} />
-          <div className="flex items-center justify-between">
-            <Button
-              variant="outline"
-              disabled={page === 1}
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-            >
-              Previous
-            </Button>
-            <span className="text-sm text-muted-foreground">Page {page}</span>
-            <Button
-              variant="outline"
-              disabled={!hasNext}
-              onClick={() => setPage(p => p + 1)}
-            >
-              Next
-            </Button>
+          <PatientList patients={patients} onEdit={handleEdit} onServe={handleServe} isLoading={false} />
+          <div ref={loadMoreRef} className="py-3 flex justify-center">
+            {isFetchingNextPage && (
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            )}
           </div>
         </div>
       ) : (

@@ -16,6 +16,13 @@ func RegisterPublicRoutes(router gin.IRouter) {
 	router.POST("/public/appointments", bookingLimiter, handler.CreatePublicBooking)
 }
 
+func RegisterPublicRoutes(router gin.IRouter) {
+	handler := NewModule()
+
+	router.GET("/public/services", handler.PublicServices)
+	router.POST("/public/appointments", handler.PublicCreate)
+}
+
 func RegisterRoutes(router gin.IRouter, admin gin.HandlerFunc) {
 	handler := NewModule()
 

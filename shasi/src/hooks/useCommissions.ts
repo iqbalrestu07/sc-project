@@ -9,15 +9,25 @@ interface CommissionWithRelations extends Commission {
   item?: { id: string; item_type: string; name: string } | null;
 }
 
-export function useCommissions(enabled = true) {
+export interface CommissionFilters {
+  from?: string;
+  to?: string;
+}
+
+export function useCommissions(enabled = true, filters: CommissionFilters = {}) {
   const queryClient = useQueryClient();
+  const { from, to } = filters;
 
   const commissionsQuery = useQuery({
-    queryKey: ["commissions"],
+    queryKey: ["commissions", from, to],
     queryFn: async (): Promise<CommissionWithRelations[]> => {
       try {
+        const params: Record<string, any> = {};
+        if (from) params.from = from;
+        if (to) params.to = to;
         const data = await apiClient.get<{ data: CommissionWithRelations[] }>(
-          API_ENDPOINTS.COMMISSIONS.LIST
+          API_ENDPOINTS.COMMISSIONS.LIST,
+          params
         );
         return data.data || [];
       } catch (error) {

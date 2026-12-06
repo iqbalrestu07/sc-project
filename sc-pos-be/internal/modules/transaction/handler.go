@@ -27,7 +27,21 @@ func (h *Handler) List(c *gin.Context) {
 	page := utils.ParseIntQuery(c, "page", 1)
 	limit := utils.ParseIntQuery(c, "limit", 50)
 
-	transactions, hasNext, err := h.service.List(orgID, page, limit)
+	from, to, err := utils.ParseMonthlyDateRange(c.Query("from"), c.Query("to"))
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	filter := ListFilter{
+		From:          from.UTC(),
+		To:            to.UTC(),
+		Status:        c.Query("status"),
+		PaymentMethod: c.Query("payment_method"),
+		Search:        c.Query("search"),
+	}
+
+	transactions, hasNext, err := h.service.List(orgID, filter, page, limit)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return

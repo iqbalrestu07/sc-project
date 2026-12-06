@@ -50,7 +50,7 @@ export function ServePatientDialog({
   const servicesQuery = useServices();
   const { createMutation: createVisitNote } = useVisitNotes();
   const { doctors, therapists } = useStaff();
-  const { createTransaction } = useTransactions();
+  const { createTransaction } = useTransactions(1, 50, { enabled: false });
   const { createAppointment } = useAppointments();
   const [mode, setMode] = useState<"choose" | "tindakan" | "rekam_medis">("choose");
   const [selectedServices, setSelectedServices] = useState<SelectedService[]>([]);

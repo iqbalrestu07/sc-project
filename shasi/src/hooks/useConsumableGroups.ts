@@ -26,8 +26,13 @@ export function useConsumableGroupMutations(serviceId: string) {
   const invalidate = () => qc.invalidateQueries({ queryKey: ["consumable-groups", serviceId] });
 
   const createGroup = useMutation({
-    mutationFn: (body: { name: string; quantity_used: number }) =>
-      apiClient.post(API_ENDPOINTS.CONSUMABLE_GROUPS.CREATE(serviceId), body),
+    mutationFn: async (body: { name: string; quantity_used: number }) => {
+      const resp = await apiClient.post<{ data: ConsumableGroup }>(
+        API_ENDPOINTS.CONSUMABLE_GROUPS.CREATE(serviceId),
+        body
+      );
+      return resp.data;
+    },
     onSuccess: () => { invalidate(); toast.success("Consumable group dibuat"); },
     onError: (e: Error) => toast.error(e.message),
   });

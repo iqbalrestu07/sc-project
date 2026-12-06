@@ -41,7 +41,8 @@ import {
 import { format } from "date-fns";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { usePatients } from "@/hooks/usePatients";
+import { useInfinitePatients, PATIENT_SEARCH_PLACEHOLDER } from "@/hooks/usePatients";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useServices } from "@/hooks/useServices";
 import { useProducts } from "@/hooks/useProducts";
 import { useStaff } from "@/hooks/useStaff";
@@ -80,8 +81,7 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
   const [selectedPatientId, setSelectedPatientId] = useState<string>("");
   const [patientPopoverOpen, setPatientPopoverOpen] = useState(false);
   const [patientSearch, setPatientSearch] = useState("");
-  const [patientPage, setPatientPage] = useState(1);
-  const [accumulatedPatients, setAccumulatedPatients] = useState<any[]>([]);
+  const debouncedPatientSearch = useDebounce(patientSearch, 300);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [activeTab, setActiveTab] = useState<"services" | "products">("services");
@@ -103,32 +103,19 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
     nonce: number;
   } | null>(null);
 
-  const patientsQuery = usePatients(patientSearch, patientPage, 20);
-  
-  // Accumulate patients when page changes or search changes
-  useEffect(() => {
-    if (patientsQuery.data?.data) {
-      if (patientPage === 1) {
-        setAccumulatedPatients(patientsQuery.data.data);
-      } else {
-        setAccumulatedPatients(prev => {
-          // Prevent duplicates
-          const newPatients = patientsQuery.data!.data.filter(p => !prev.some(existing => existing.id === p.id));
-          return [...prev, ...newPatients];
-        });
-      }
-    }
-  }, [patientsQuery.data, patientPage]);
-
-  // Reset page when search changes
-  useEffect(() => {
-    setPatientPage(1);
-  }, [patientSearch]);
+  const {
+    patients,
+    isFetching: patientsFetching,
+    isFetchingNextPage: patientsLoadingMore,
+    hasNextPage: hasMorePatients,
+    fetchNextPage: fetchMorePatients,
+    isTooShort: isPatientSearchTooShort,
+  } = useInfinitePatients(debouncedPatientSearch, 20);
 
   const servicesQuery = useServices();
   const { products } = useProducts();
   const { doctors, therapists } = useStaff();
-  const { createTransaction, updatePaymentStatus, fetchTransactionDetail } = useTransactions();
+  const { createTransaction, updatePaymentStatus, fetchTransactionDetail } = useTransactions(1, 50, { enabled: false });
   const { settings } = useClinicSettings();
 
   // Fetch consumable groups for the pending service (only when a service is being added)
@@ -137,7 +124,6 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
     isLoading: pendingGroupsLoading,
   } = useConsumableGroups(pendingService?.itemId ?? null);
 
-  const patients = accumulatedPatients;
   const services = servicesQuery.data?.data ?? [];
 
   // Pre-fill cart from transaction draft (walk-in flow).
@@ -217,7 +203,10 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
     selectedConsumableProductName?: string
   ) => {
     const existingIndex = cart.findIndex(
-      (item) => item.itemId === itemId && item.type === type
+      (item) =>
+        item.itemId === itemId &&
+        item.type === type &&
+        (item.selectedConsumableProductId ?? "") === (selectedConsumableProductId ?? "")
     );
 
     if (existingIndex >= 0) {
@@ -286,7 +275,7 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
   // Auto-add service to cart when it has no consumable groups (after groups finish loading)
   useEffect(() => {
     if (!pendingService || pendingGroupsLoading) return;
-    const hasGroups = (pendingServiceGroups as ConsumableGroup[]).some((g) => g.items.length > 0);
+    const hasGroups = (pendingServiceGroups as ConsumableGroup[]).some((g) => (g.items ?? []).length > 0);
     if (!hasGroups) {
       pushToCart("service", pendingService.itemId, pendingService.name, pendingService.unitPrice);
       setPendingService(null);
@@ -723,47 +712,57 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
               <PopoverContent className="w-[300px] p-0" align="start">
                 <Command shouldFilter={false}>
                   <CommandInput 
-                    placeholder="Search patient by name or code..." 
+                    placeholder={PATIENT_SEARCH_PLACEHOLDER}
                     value={patientSearch}
                     onValueChange={setPatientSearch}
                   />
                   <CommandList
                     onScroll={(e) => {
                       const target = e.target as HTMLDivElement;
-                      if (target.scrollHeight - target.scrollTop <= target.clientHeight + 10) {
-                        if (patientsQuery.data?.has_next && !patientsQuery.isFetching) {
-                          setPatientPage(p => p + 1);
+                      if (target.scrollHeight - target.scrollTop <= target.clientHeight + 20) {
+                        if (hasMorePatients && !patientsLoadingMore) {
+                          fetchMorePatients();
                         }
                       }
                     }}
                   >
-                    <CommandEmpty>No patient found.</CommandEmpty>
-                    <CommandGroup>
-                      {patients.map((patient) => (
-                        <CommandItem
-                          key={patient.id}
-                          value={`${patient.full_name} ${patient.patient_code}`}
-                          onSelect={() => {
-                            setSelectedPatientId(patient.id);
-                            setPatientPopoverOpen(false);
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              selectedPatientId === patient.id ? "opacity-100" : "opacity-0"
-                            )}
-                          />
-                          <div>
-                            <p className="text-sm font-medium">{patient.full_name}</p>
-                            <p className="text-xs text-muted-foreground">{patient.patient_code}</p>
-                          </div>
-                        </CommandItem>
-                      ))}
-                      {patientsQuery.isFetching && (
-                        <div className="py-2 text-center text-xs text-muted-foreground">Loading...</div>
-                      )}
-                    </CommandGroup>
+                    {isPatientSearchTooShort ? (
+                      <div className="py-4 px-3 text-center text-xs text-muted-foreground">
+                        Ketik minimal 3 huruf untuk mencari nama pasien atau nomor HP.
+                      </div>
+                    ) : (
+                      <>
+                        <CommandEmpty>
+                          {patientsFetching ? "Mencari..." : "No patient found."}
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {patients.map((patient) => (
+                            <CommandItem
+                              key={patient.id}
+                              value={`${patient.full_name} ${patient.patient_code}`}
+                              onSelect={() => {
+                                setSelectedPatientId(patient.id);
+                                setPatientPopoverOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  selectedPatientId === patient.id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              <div>
+                                <p className="text-sm font-medium">{patient.full_name}</p>
+                                <p className="text-xs text-muted-foreground">{patient.patient_code}</p>
+                              </div>
+                            </CommandItem>
+                          ))}
+                          {patientsLoadingMore && (
+                            <div className="py-2 text-center text-xs text-muted-foreground">Loading...</div>
+                          )}
+                        </CommandGroup>
+                      </>
+                    )}
                   </CommandList>
                 </Command>
               </PopoverContent>
@@ -1071,11 +1070,11 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
       {/* Consumable selection dialog — shown when adding a service with consumable groups.
           The useEffect above handles the no-groups case (auto-add). */}
       {pendingService && !pendingGroupsLoading &&
-        (pendingServiceGroups as ConsumableGroup[]).some((g) => g.items.length > 0) && (
+        (pendingServiceGroups as ConsumableGroup[]).some((g) => (g.items ?? []).length > 0) && (
         <ConsumableSelectionDialog
           open={true}
           serviceName={pendingService.name}
-          groups={(pendingServiceGroups as ConsumableGroup[]).filter((g) => g.items.length > 0)}
+          groups={(pendingServiceGroups as ConsumableGroup[]).filter((g) => (g.items ?? []).length > 0)}
           onConfirm={handleConsumableConfirm}
           onCancel={handleConsumableCancel}
         />

@@ -3,6 +3,7 @@ package commission
 import (
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/sc-pos/backend/internal/database"
 	"github.com/sc-pos/backend/internal/models"
@@ -40,7 +41,7 @@ func NewRepository() *Repository {
 	return &Repository{db: database.DB}
 }
 
-func (r *Repository) List(orgID, staffID string) ([]CommissionWithRelations, error) {
+func (r *Repository) List(orgID, staffID string, from, to time.Time) ([]CommissionWithRelations, error) {
 	query := `
 		SELECT c.id, c.staff_id, c.staff_role, c.transaction_id, c.transaction_item_id,
 		       c.base_amount, c.commission_type, c.commission_value, c.commission_amount,
@@ -58,9 +59,11 @@ func (r *Repository) List(orgID, staffID string) ([]CommissionWithRelations, err
 		WHERE ($2::text = '' OR c.staff_id::text = $2::text)
 		  AND (c.organization_id = $1 OR ($1::text = '' AND c.organization_id IS NULL))
 		  AND c.deleted_at IS NULL
+		  AND c.created_at >= $3
+		  AND c.created_at <= $4
 		ORDER BY c.created_at DESC
 	`
-	rows, err := r.db.Query(query, orgID, staffID)
+	rows, err := r.db.Query(query, orgID, staffID, from, to)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query commissions: %w", err)
 	}

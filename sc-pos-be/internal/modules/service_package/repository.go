@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/lib/pq"
 	"github.com/sc-pos/backend/internal/database"
 	"github.com/sc-pos/backend/internal/models"
 	"github.com/sc-pos/backend/internal/utils"
@@ -59,13 +60,21 @@ func (r *Repository) ListGroups(serviceID, orgID string) ([]models.ServiceConsum
 		return []models.ServiceConsumableGroup{}, nil
 	}
 
-	// Populate items for each group
+	// Populate items for all groups in a single batch query (avoids N+1)
+	groupIDs := make([]string, len(groups))
 	for i := range groups {
-		items, err := r.listGroupItems(groups[i].ID, orgID)
-		if err != nil {
-			return nil, err
+		groups[i].Items = []models.ServiceConsumableGroupItem{}
+		groupIDs[i] = groups[i].ID
+	}
+
+	itemsByGroup, err := r.listGroupItemsBatch(groupIDs, orgID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range groups {
+		if items, ok := itemsByGroup[groups[i].ID]; ok {
+			groups[i].Items = items
 		}
-		groups[i].Items = items
 	}
 	return groups, nil
 }
@@ -124,38 +133,39 @@ func (r *Repository) DeleteGroup(id, orgID, userByID string) error {
 
 // ─── Group Items ──────────────────────────────────────────────────────────────
 
-func (r *Repository) listGroupItems(groupID, orgID string) ([]models.ServiceConsumableGroupItem, error) {
+func (r *Repository) listGroupItemsBatch(groupIDs []string, orgID string) (map[string][]models.ServiceConsumableGroupItem, error) {
+	result := make(map[string][]models.ServiceConsumableGroupItem)
+	if len(groupIDs) == 0 {
+		return result, nil
+	}
+
 	rows, err := r.db.Query(`
 		SELECT gi.id, gi.group_id, gi.product_id, gi.priority, gi.created_at,
 		       p.name, p.unit, p.current_stock, p.selling_price
 		FROM service_consumable_group_items gi
 		JOIN products p ON p.id = gi.product_id
-		WHERE gi.group_id = $1
+		WHERE gi.group_id = ANY($1::uuid[])
 		  AND (gi.organization_id = $2 OR ($2::text = '' AND gi.organization_id IS NULL))
 		  AND gi.deleted_at IS NULL
 		ORDER BY gi.priority ASC, gi.created_at ASC
-	`, groupID, orgID)
+	`, pq.Array(groupIDs), orgID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list group items: %w", err)
 	}
 	defer rows.Close()
 
-	var items []models.ServiceConsumableGroupItem
 	for rows.Next() {
 		var it models.ServiceConsumableGroupItem
 		if err := rows.Scan(&it.ID, &it.GroupID, &it.ProductID, &it.Priority, &it.CreatedAt,
 			&it.ProductName, &it.ProductUnit, &it.CurrentStock, &it.SellingPrice); err != nil {
 			return nil, fmt.Errorf("failed to scan group item: %w", err)
 		}
-		items = append(items, it)
+		result[it.GroupID] = append(result[it.GroupID], it)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to iterate group items: %w", err)
 	}
-	if items == nil {
-		return []models.ServiceConsumableGroupItem{}, nil
-	}
-	return items, nil
+	return result, nil
 }
 
 func (r *Repository) AddGroupItem(it *models.ServiceConsumableGroupItem, orgID, userByID string) error {

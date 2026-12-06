@@ -81,6 +81,7 @@ type Service interface {
 	Delete(id, orgID, userID string) error
 	Cancel(id, orgID, userID string) (*AppointmentWithRelations, error)
 	GetServicesByAppointment(appointmentID string) ([]string, error)
+	GetServicesByAppointments(appointmentIDs []string) (map[string][]string, error)
 	GetPublicLandingOverview(orgID string) (*PublicLandingOverview, error)
 	GetAvailableSlots(orgID, dateStr, serviceID string) ([]AvailableSlotItem, error)
 	CreatePublicBooking(orgID string, req PublicBookingRequest) (*PublicBookingTicket, error)
@@ -234,6 +235,18 @@ func (s *service) Cancel(id, orgID, userID string) (*AppointmentWithRelations, e
 
 func (s *service) GetServicesByAppointment(appointmentID string) ([]string, error) {
 	return s.repo.GetServicesByAppointment(appointmentID)
+}
+
+func (s *service) GetServicesByAppointments(appointmentIDs []string) (map[string][]string, error) {
+	return s.repo.GetServicesByAppointments(appointmentIDs)
+}
+
+func (s *service) ListPublicServices(orgID string) ([]PublicServiceSummary, error) {
+	return s.repo.ListPublicServices(orgID)
+}
+
+func (s *service) CreatePublicBooking(orgID string, req PublicBookingRequest) (*AppointmentWithRelations, error) {
+	return s.repo.CreatePublicBooking(orgID, req)
 }
 
 // UpdateStatus updates only the status field of an appointment.

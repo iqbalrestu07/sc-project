@@ -43,7 +43,9 @@ export function ConsumableSelectionDialog({
   >({});
 
   // Groups that have at least one item to choose from
-  const applicableGroups = groups.filter((g) => g.items.length > 0);
+  const applicableGroups = (groups ?? []).filter((g) => (g.items ?? []).length > 0);
+  const isUuid = (val: string) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
   const allSelected = applicableGroups.every((g) => !!selections[g.id]);
 
@@ -91,17 +93,21 @@ export function ConsumableSelectionDialog({
 
           {applicableGroups.map((group) => {
             const selected = selections[group.id];
+            const items = group.items ?? [];
+            const groupLabel = isUuid(group.name)
+              ? items[0]?.product_name || "Produk Habis Pakai"
+              : group.name;
             return (
               <div key={group.id} className="border rounded-lg p-3 space-y-2">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold">{group.name}</p>
+                  <p className="text-sm font-semibold">{groupLabel}</p>
                   <Badge variant="outline" className="text-xs">
                     {group.quantity_used} unit/sesi
                   </Badge>
                 </div>
 
                 <div className="space-y-1.5">
-                  {group.items.map((item, idx) => {
+                  {items.map((item, idx) => {
                     const outOfStock = (item.current_stock ?? 0) <= 0;
                     const isSelected = selected?.productId === item.product_id;
 
@@ -154,11 +160,11 @@ export function ConsumableSelectionDialog({
                   })}
                 </div>
 
-                {group.items.every((i) => (i.current_stock ?? 0) <= 0) && (
+                {items.every((i) => (i.current_stock ?? 0) <= 0) && (
                   <div className="flex items-center gap-2 text-xs text-destructive bg-destructive/10 rounded p-2">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     <span>
-                      Semua alternatif untuk <b>{group.name}</b> habis. Restok terlebih dahulu
+                      Semua alternatif untuk <b>{groupLabel}</b> habis. Restok terlebih dahulu
                       atau transaksi tidak dapat diproses.
                     </span>
                   </div>

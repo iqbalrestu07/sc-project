@@ -21,17 +21,17 @@ func NewModule() *Handler {
 
 func (h *Handler) List(c *gin.Context) {
 	orgID := c.GetString("org_id")
-	role, _ := c.Get("role")
-	userID, _ := c.Get("user_id")
+	roleStr := c.GetString("org_role")
+	if roleStr == "" {
+		roleStr = c.GetString("role")
+	}
+	idStr := c.GetString("user_id")
 
-	roleStr, ok := role.(string)
-	if !ok {
+	if roleStr == "" {
 		utils.ErrorResponse(c, http.StatusUnauthorized, "invalid role in token")
 		return
 	}
-
-	idStr, ok := userID.(string)
-	if !ok {
+	if idStr == "" {
 		utils.ErrorResponse(c, http.StatusUnauthorized, "invalid user id in token")
 		return
 	}
@@ -41,7 +41,13 @@ func (h *Handler) List(c *gin.Context) {
 		return
 	}
 
-	commissions, err := h.service.List(orgID, roleStr, idStr)
+	from, to, err := utils.ParseMonthlyDateRange(c.Query("from"), c.Query("to"))
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	commissions, err := h.service.List(orgID, roleStr, idStr, from.UTC(), to.UTC())
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return
@@ -51,7 +57,12 @@ func (h *Handler) List(c *gin.Context) {
 
 func (h *Handler) ListByStaff(c *gin.Context) {
 	orgID := c.GetString("org_id")
-	commissions, err := h.service.ListByStaff(orgID, c.Param("staffId"))
+	from, to, err := utils.ParseMonthlyDateRange(c.Query("from"), c.Query("to"))
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	commissions, err := h.service.ListByStaff(orgID, c.Param("staffId"), from.UTC(), to.UTC())
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return

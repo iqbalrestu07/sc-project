@@ -3,6 +3,7 @@ package appointment
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -22,6 +23,55 @@ func NewHandler(service Service, orgService orgModule.Service) *Handler {
 
 func NewModule() *Handler {
 	return NewHandler(NewService(NewRepository()), orgModule.NewService(orgModule.NewRepository()))
+}
+
+func (h *Handler) PublicServices(c *gin.Context) {
+	org, err := orgModule.NewService(orgModule.NewRepository()).ResolvePublicOrganization(c.Query("org"))
+	if errors.Is(err, orgModule.ErrOrgNotFound) {
+		utils.ErrorResponse(c, http.StatusNotFound, "public organization not found")
+		return
+	}
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	services, err := h.service.ListPublicServices(org.ID)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	utils.SuccessResponse(c, http.StatusOK, services)
+}
+
+func (h *Handler) PublicCreate(c *gin.Context) {
+	org, err := orgModule.NewService(orgModule.NewRepository()).ResolvePublicOrganization(c.Query("org"))
+	if errors.Is(err, orgModule.ErrOrgNotFound) {
+		utils.ErrorResponse(c, http.StatusNotFound, "public organization not found")
+		return
+	}
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	var req PublicBookingRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	req.FullName = strings.TrimSpace(req.FullName)
+	req.Phone = strings.TrimSpace(req.Phone)
+	if req.FullName == "" || req.Phone == "" {
+		utils.ErrorResponse(c, http.StatusBadRequest, "nama lengkap dan nomor HP wajib diisi")
+		return
+	}
+
+	appt, err := h.service.CreatePublicBooking(org.ID, req)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.SuccessResponseWithMessage(c, http.StatusCreated, "Janji perawatan berhasil dibuat", appt)
 }
 
 func (h *Handler) List(c *gin.Context) {
@@ -259,9 +309,17 @@ func (h *Handler) TodayQueue(c *gin.Context) {
 		Completed:  []QueueItem{},
 		Other:      []QueueItem{},
 	}
+	apptIDs := make([]string, len(appointments))
+	for i, a := range appointments {
+		apptIDs[i] = a.ID
+	}
+	servicesByAppt, _ := h.service.GetServicesByAppointments(apptIDs)
+
 	for _, a := range appointments {
-		// Fetch all service names from the transaction linked to this appointment
-		svcNames, _ := h.service.GetServicesByAppointment(a.ID)
+		svcNames := servicesByAppt[a.ID]
+		if svcNames == nil {
+			svcNames = []string{}
+		}
 		item := QueueItem{
 			AppointmentWithRelations: a,
 			AllServices:              svcNames,

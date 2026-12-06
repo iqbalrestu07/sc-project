@@ -154,7 +154,7 @@ func (r *Repository) AddMember(orgID, userID, role, addedBy string) error {
 	query := `
 		INSERT INTO organization_members (id, org_id, user_id, role, is_active, joined_at, created_at, updated_at, created_by)
 		VALUES ($1, $2, $3, $4, true, $5, $5, $5, $6)
-		ON CONFLICT (org_id, user_id) DO UPDATE SET role = $4, is_active = true, updated_at = $5, updated_by = $6`
+		ON CONFLICT (org_id, user_id) DO UPDATE SET role = $4, is_active = true, deleted_at = NULL, updated_at = $5, updated_by = $6`
 	_, err := r.db.Exec(query, utils.NewUUID(), orgID, userID, role, now, nullableString(addedBy))
 	if err != nil {
 		return fmt.Errorf("failed to add member: %w", err)

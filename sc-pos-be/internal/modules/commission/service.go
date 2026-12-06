@@ -1,11 +1,15 @@
 package commission
 
-import staffmodule "github.com/sc-pos/backend/internal/modules/staff"
+import (
+	"time"
+
+	staffmodule "github.com/sc-pos/backend/internal/modules/staff"
+)
 
 // Service is the public contract for commission business logic.
 type Service interface {
-	List(orgID, userRole, userID string) ([]CommissionWithRelations, error)
-	ListByStaff(orgID, staffID string) ([]CommissionWithRelations, error)
+	List(orgID, userRole, userID string, from, to time.Time) ([]CommissionWithRelations, error)
+	ListByStaff(orgID, staffID string, from, to time.Time) ([]CommissionWithRelations, error)
 	UpdateStatus(ids []string, status, userID string) error
 }
 
@@ -22,9 +26,9 @@ func NewService(repo ...*Repository) Service {
 	return &service{repo: NewRepository(), staffSvc: staffSvc}
 }
 
-func (s *service) List(orgID, userRole, userID string) ([]CommissionWithRelations, error) {
+func (s *service) List(orgID, userRole, userID string, from, to time.Time) ([]CommissionWithRelations, error) {
 	if userRole == "admin" {
-		return s.repo.List(orgID, "")
+		return s.repo.List(orgID, "", from, to)
 	}
 
 	staff, err := s.staffSvc.GetByUserID(userID)
@@ -35,11 +39,11 @@ func (s *service) List(orgID, userRole, userID string) ([]CommissionWithRelation
 		return []CommissionWithRelations{}, nil
 	}
 
-	return s.repo.List(orgID, staff.ID)
+	return s.repo.List(orgID, staff.ID, from, to)
 }
 
-func (s *service) ListByStaff(orgID, staffID string) ([]CommissionWithRelations, error) {
-	return s.repo.List(orgID, staffID)
+func (s *service) ListByStaff(orgID, staffID string, from, to time.Time) ([]CommissionWithRelations, error) {
+	return s.repo.List(orgID, staffID, from, to)
 }
 
 func (s *service) UpdateStatus(ids []string, status, userID string) error {

@@ -1,8 +1,53 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient, API_ENDPOINTS } from "@/integrations/api";
 import { ApiListResponse } from "@/integrations/api/types";
 import { Patient, PatientFormData } from "@/types/patient";
 import { toast } from "sonner";
+
+export const PATIENT_SEARCH_PLACEHOLDER =
+  "Input minimal 3 huruf untuk mencari nama pasien atau nomor HP";
+
+export function useInfinitePatients(
+  searchQuery: string = "",
+  limit: number = 20,
+  whatsappOnly: boolean = false
+) {
+  const trimmed = searchQuery.trim();
+  const isTooShort = trimmed.length > 0 && trimmed.length < 3;
+
+  const query = useInfiniteQuery({
+    queryKey: ["patients-infinite", trimmed, limit, whatsappOnly],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const params: Record<string, any> = { page: pageParam, limit };
+      if (trimmed.length >= 3) params.search = trimmed;
+      if (whatsappOnly) params.has_whatsapp = "true";
+
+      const data = await apiClient.get<ApiListResponse<Patient>>(
+        API_ENDPOINTS.PATIENTS.LIST,
+        params
+      );
+      return {
+        data: data.data || [],
+        has_next: data.has_next || false,
+        total: data.total,
+      };
+    },
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.has_next ? allPages.length + 1 : undefined,
+    enabled: !isTooShort,
+  });
+
+  const patients = query.data?.pages.flatMap((p) => p.data) ?? [];
+  const total = query.data?.pages[0]?.total ?? 0;
+
+  return {
+    ...query,
+    patients,
+    total,
+    isTooShort,
+  };
+}
 
 export function usePatients(
   searchQuery?: string,

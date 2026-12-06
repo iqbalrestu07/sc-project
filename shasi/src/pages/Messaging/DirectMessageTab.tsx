@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Send, Users, Smartphone } from "lucide-react";
 import { useSendWhatsAppBulk, useWhatsAppDevices } from "@/hooks/useWhatsApp";
-import { usePatients } from "@/hooks/usePatients";
+import { useInfinitePatients, PATIENT_SEARCH_PLACEHOLDER } from "@/hooks/usePatients";
 import { useDebounce } from "@/hooks/useDebounce";
 import { toast } from "sonner";
 import type { Patient } from "@/types/patient";
@@ -16,13 +16,17 @@ import type { Recipient } from "@/types/whatsapp";
 
 export function DirectMessageTab() {
   const [recipientSearch, setRecipientSearch] = useState("");
-  const [recipientPage, setRecipientPage] = useState(1);
-  const [accumulatedPatients, setAccumulatedPatients] = useState<Patient[]>([]);
   const debouncedRecipientSearch = useDebounce(recipientSearch, 300);
-  const patientsQuery = usePatients(debouncedRecipientSearch, recipientPage, 50, true);
-  const patientsLoading = patientsQuery.isLoading;
-  const hasMorePatients = patientsQuery.data?.has_next ?? false;
-  const totalRecipients = patientsQuery.data?.total ?? 0;
+  const {
+    patients: validPatientsRaw,
+    isLoading: patientsLoading,
+    isFetching: patientsFetching,
+    isFetchingNextPage: patientsLoadingMore,
+    hasNextPage: hasMorePatients,
+    fetchNextPage: fetchMorePatients,
+    total: totalRecipients,
+    isTooShort: isSearchTooShort,
+  } = useInfinitePatients(debouncedRecipientSearch, 50, true);
   const { data: devices = [], isLoading: devicesLoading } = useWhatsAppDevices();
   const bulkMutation = useSendWhatsAppBulk();
 
@@ -32,23 +36,11 @@ export function DirectMessageTab() {
   const [result, setResult] = useState<{ attempted: number; success: number } | null>(null);
 
   useEffect(() => {
-    setRecipientPage(1);
-    setAccumulatedPatients([]);
     setSelectedPatients([]);
   }, [debouncedRecipientSearch]);
 
-  useEffect(() => {
-    const pagePatients = patientsQuery.data?.data;
-    if (!pagePatients) return;
-    setAccumulatedPatients((previous) =>
-      recipientPage === 1
-        ? pagePatients
-        : [...previous, ...pagePatients.filter((patient) => !previous.some((item) => item.id === patient.id))]
-    );
-  }, [patientsQuery.data, recipientPage]);
-
   // Filter only patients with valid WhatsApp numbers from every loaded page.
-  const validPatients = accumulatedPatients.filter((patient) => patient.whatsapp?.trim());
+  const validPatients = validPatientsRaw.filter((patient) => patient.whatsapp?.trim());
   const connectedDevices = devices.filter(d => d.status === "connected");
 
   const handleTogglePatient = (patientId: string) => {
@@ -72,9 +64,10 @@ export function DirectMessageTab() {
     if (
       scrollHeight - scrollTop - clientHeight < 32 &&
       hasMorePatients &&
-      !patientsQuery.isFetching
+      !patientsLoadingMore &&
+      !patientsFetching
     ) {
-      setRecipientPage((page) => page + 1);
+      fetchMorePatients();
     }
   };
 
@@ -200,13 +193,17 @@ export function DirectMessageTab() {
           <Input
             value={recipientSearch}
             onChange={(event) => setRecipientSearch(event.target.value)}
-            placeholder="Cari nama, kode pasien, nomor telepon, atau WhatsApp..."
+            placeholder={PATIENT_SEARCH_PLACEHOLDER}
           />
           <div
             className="border rounded-md divide-y max-h-60 overflow-y-auto bg-muted/5"
             onScroll={handleRecipientsScroll}
           >
-            {patientsLoading && accumulatedPatients.length === 0 ? (
+            {isSearchTooShort ? (
+              <div className="p-4 text-center text-sm text-muted-foreground">
+                Ketik minimal 3 huruf untuk mencari nama pasien atau nomor HP.
+              </div>
+            ) : patientsLoading && validPatients.length === 0 ? (
               <div className="p-4 flex justify-center">
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
@@ -231,7 +228,7 @@ export function DirectMessageTab() {
                     </div>
                   </div>
                 ))}
-                {patientsQuery.isFetching && (
+                {patientsLoadingMore && (
                   <div className="p-3 flex justify-center">
                     <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   </div>

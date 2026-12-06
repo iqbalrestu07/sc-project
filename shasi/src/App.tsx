@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,40 +11,44 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { isDashboardDomain, isPublicDomain, getDashboardUrl } from "@/lib/domain";
 import { getDefaultRoute } from "@/lib/routes";
 
-// Public Pages
-import LandingPage from "./pages/LandingPage";
+// Lazy-loaded pages for route-level code splitting
+const LandingPage = lazy(() => import("./pages/LandingPage"));
+const Auth = lazy(() => import("./pages/Auth"));
+const Onboarding = lazy(() => import("./pages/Onboarding"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Patients = lazy(() => import("./pages/Patients"));
+const PatientDetail = lazy(() => import("./pages/PatientDetail"));
+const Appointments = lazy(() => import("./pages/Appointments"));
+const Queue = lazy(() => import("./pages/Queue"));
+const Services = lazy(() => import("./pages/Services"));
+const Products = lazy(() => import("./pages/Products"));
+const POS = lazy(() => import("./pages/POS"));
+const Commissions = lazy(() => import("./pages/Commissions"));
+const Transactions = lazy(() => import("./pages/Transactions"));
+const Messaging = lazy(() => import("./pages/Messaging/index"));
+const Staff = lazy(() => import("./pages/Staff"));
+const Members = lazy(() => import("./pages/Members"));
+const SettingsPage = lazy(() => import("./pages/Settings"));
+const CmsManagement = lazy(() => import("./pages/CmsManagement"));
+const Categories = lazy(() => import("./pages/Categories"));
+const RBACManagement = lazy(() => import("./pages/RBACManagement"));
+const StockOpname = lazy(() => import("./pages/StockOpname"));
+const ConsumableItems = lazy(() => import("./pages/ConsumableItems/index"));
+const ImportExcel = lazy(() => import("./pages/ImportExcel"));
+const Reports = lazy(() => import("./pages/Reports"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Auth + Onboarding Pages
-import Auth from "./pages/Auth";
-import Onboarding from "./pages/Onboarding";
-
-// Admin Pages
-import Dashboard from "./pages/Dashboard";
-import Patients from "./pages/Patients";
-import PatientDetail from "./pages/PatientDetail";
-import Appointments from "./pages/Appointments";
-import Queue from "./pages/Queue";
-import Services from "./pages/Services";
-import Products from "./pages/Products";
-import POS from "./pages/POS";
-import Commissions from "./pages/Commissions";
-import Transactions from "./pages/Transactions";
-import Messaging from "./pages/Messaging/index";
-import Staff from "./pages/Staff";
-import Members from "./pages/Members";
-import SettingsPage from "./pages/Settings";
-import CmsManagement from "./pages/CmsManagement";
-import Categories from "./pages/Categories";
-import RBACManagement from "./pages/RBACManagement";
-import StockOpname from "./pages/StockOpname";
-import ConsumableItems from "./pages/ConsumableItems/index";
-import ImportExcel from "./pages/ImportExcel";
-import Reports from "./pages/Reports";
-import NotFound from "./pages/NotFound";
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-background">
+    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+  </div>
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      staleTime: 2 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
       retry: (failureCount, error) => {
         const status =
           (error as any)?.statusCode || (error as any)?.response?.status;
@@ -113,7 +118,8 @@ function AppRoutes() {
   const { signOut } = useAuth();
 
   return (
-    <Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
       {/* Public / Dashboard Root */}
       <Route path="/" element={<RootRoute />} />
       <Route path="/admin/login" element={<AdminLoginRoute />} />
@@ -258,6 +264,7 @@ function AppRoutes() {
       {/* Catch-all */}
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   );
 }
 

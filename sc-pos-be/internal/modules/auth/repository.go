@@ -18,7 +18,7 @@ func NewRepository() *Repository {
 
 func (r *Repository) GetByEmail(email string) (*models.User, error) {
 	query := `SELECT id, email, password, role, COALESCE(full_name,''), COALESCE(avatar_url,''), created_at, updated_at
-		FROM users WHERE email = $1`
+		FROM users WHERE LOWER(email) = LOWER($1)`
 
 	var user models.User
 	err := r.db.QueryRow(query, email).Scan(

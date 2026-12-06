@@ -38,23 +38,43 @@ import {
 } from "lucide-react";
 import { useCommissions } from "@/hooks/useCommissions";
 import { useStaff } from "@/hooks/useStaff";
-import { DateRangeFilter, type PeriodPreset } from "@/components/filters";
-import { format, isWithinInterval } from "date-fns";
+import { DateRangeFilter, getDateRangeFromPreset, type PeriodPreset } from "@/components/filters";
+import { format, isWithinInterval, differenceInDays, startOfMonth, endOfMonth } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import { TransactionDetailDialog } from "@/components/transactions/TransactionDetailDialog";
 import { ServiceDetailDialog } from "@/components/services/ServiceDetailDialog";
 import { ProductDetailDialog } from "@/components/products/ProductDetailDialog";
+import { toast } from "sonner";
 
 export default function Commissions() {
-  const { commissions, isLoading, updateStatus, isUpdating } = useCommissions();
+  const [dateFilter, setDateFilter] = useState<{ from: Date | undefined; to: Date | undefined; preset: PeriodPreset }>(() => {
+    const range = getDateRangeFromPreset("this_month");
+    return { from: range.from, to: range.to, preset: "this_month" };
+  });
+
+  const handleDateFilterChange = (next: { from: Date | undefined; to: Date | undefined; preset: PeriodPreset }) => {
+    if (next.preset === "all" || next.preset === "this_year") {
+      const range = getDateRangeFromPreset("this_month");
+      setDateFilter({ from: range.from, to: range.to, preset: "this_month" });
+      return;
+    }
+    if (next.from && next.to && differenceInDays(next.to, next.from) > 31) {
+      toast.error("Rentang tanggal komisi maksimal 1 bulan (31 hari)");
+      return;
+    }
+    setDateFilter(next);
+  };
+
+  const effectiveFrom = dateFilter.from ?? startOfMonth(new Date());
+  const effectiveTo = dateFilter.to ?? endOfMonth(new Date());
+
+  const { commissions, isLoading, updateStatus, isUpdating } = useCommissions(true, {
+    from: effectiveFrom.toISOString(),
+    to: effectiveTo.toISOString(),
+  });
   const { staff } = useStaff();
   
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [dateFilter, setDateFilter] = useState<{ from: Date | undefined; to: Date | undefined; preset: PeriodPreset }>({
-    from: undefined,
-    to: undefined,
-    preset: "all",
-  });
   const [staffFilter, setStaffFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -152,14 +172,15 @@ export default function Commissions() {
   }, [filteredCommissions]);
 
   const clearFilters = () => {
-    setDateFilter({ from: undefined, to: undefined, preset: "all" });
+    const range = getDateRangeFromPreset("this_month");
+    setDateFilter({ from: range.from, to: range.to, preset: "this_month" });
     setStaffFilter("all");
     setReasonFilter("all");
     setRoleFilter("all");
     setStatusFilter("all");
   };
 
-  const hasActiveFilters = dateFilter.preset !== "all" || staffFilter !== "all" || roleFilter !== "all" || statusFilter !== "all" || reasonFilter !== "all";
+  const hasActiveFilters = dateFilter.preset !== "this_month" || staffFilter !== "all" || roleFilter !== "all" || statusFilter !== "all" || reasonFilter !== "all";
 
   // Selection handlers
   const toggleSelectAll = () => {
@@ -212,7 +233,7 @@ export default function Commissions() {
               <span className="text-sm font-medium">Periode:</span>
               <DateRangeFilter
                 value={dateFilter}
-                onChange={setDateFilter}
+                onChange={handleDateFilterChange}
               />
             </div>
             

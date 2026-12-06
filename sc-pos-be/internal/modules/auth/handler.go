@@ -81,7 +81,11 @@ func (h *Handler) AdminRegister(c *gin.Context) {
 	// Auto-add newly created user to admin's current org
 	orgID, hasOrg := c.Get("org_id")
 	if hasOrg && orgID != "" {
-		_ = h.orgSvc.AddMember(orgID.(string), payload.User.ID, req.Role, "")
+		addedBy := c.GetString("user_id")
+		if err := h.orgSvc.AddMember(orgID.(string), payload.User.ID, req.Role, addedBy); err != nil {
+			utils.ErrorResponse(c, http.StatusInternalServerError, "user created but failed to add to organization: "+err.Error())
+			return
+		}
 	}
 
 	authResponse(c, http.StatusCreated, payload)

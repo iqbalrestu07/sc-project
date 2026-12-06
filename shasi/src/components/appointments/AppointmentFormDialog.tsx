@@ -36,8 +36,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useAppointments } from "@/hooks/useAppointments";
-import { usePatients } from "@/hooks/usePatients";
+import { useInfinitePatients, PATIENT_SEARCH_PLACEHOLDER } from "@/hooks/usePatients";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useServices } from "@/hooks/useServices";
 import { useStaff } from "@/hooks/useStaff";
 import type { AppointmentWithRelations } from "@/types/appointment";
@@ -70,14 +86,22 @@ export function AppointmentFormDialog({
   defaultDate,
 }: AppointmentFormDialogProps) {
   const { createAppointment, updateAppointment, cancelAppointment } = useAppointments();
+  const [patientPopoverOpen, setPatientPopoverOpen] = useState(false);
   const [patientSearch, setPatientSearch] = useState("");
+  const debouncedPatientSearch = useDebounce(patientSearch, 300);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const patientsQuery = usePatients(patientSearch || undefined);
+  const {
+    patients,
+    isFetching: patientsFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    isTooShort,
+  } = useInfinitePatients(debouncedPatientSearch, 20);
   const servicesQuery = useServices();
   const { doctors, therapists } = useStaff();
   const isEditing = !!appointment;
 
-  const patients = patientsQuery.data?.data ?? [];
   const services = servicesQuery.data?.data ?? [];
 
   const form = useForm<FormValues>({
@@ -200,38 +224,99 @@ export function AppointmentFormDialog({
             <FormField
               control={form.control}
               name="patient_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Patient *</FormLabel>
-                  <Input
-                    placeholder="Search patient by name or phone..."
-                    value={patientSearch}
-                    onChange={(e) => setPatientSearch(e.target.value)}
-                    className="mb-2"
-                  />
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select patient" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {patients.length === 0 && (
-                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                          {patientSearch ? "No patients found" : "Type to search..."}
-                        </div>
-                      )}
-                      {patients.map((patient) => (
-                        <SelectItem key={patient.id} value={patient.id}>
-                          {patient.full_name} ({patient.patient_code})
-                          {patient.phone && ` — ${patient.phone}`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field }) => {
+                const selectedPatient =
+                  patients.find((p) => p.id === field.value) ||
+                  (appointment?.patient_id === field.value ? appointment?.patient : undefined);
+                return (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Patient *</FormLabel>
+                    <Popover open={patientPopoverOpen} onOpenChange={setPatientPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={patientPopoverOpen}
+                            className="w-full justify-between font-normal"
+                          >
+                            {selectedPatient
+                              ? `${selectedPatient.full_name} (${selectedPatient.patient_code})`
+                              : "Select patient"}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[420px] p-0" align="start">
+                        <Command shouldFilter={false}>
+                          <CommandInput
+                            placeholder={PATIENT_SEARCH_PLACEHOLDER}
+                            value={patientSearch}
+                            onValueChange={setPatientSearch}
+                          />
+                          <CommandList
+                            onScroll={(e) => {
+                              const target = e.currentTarget;
+                              if (
+                                target.scrollHeight - target.scrollTop <= target.clientHeight + 20 &&
+                                hasNextPage &&
+                                !isFetchingNextPage
+                              ) {
+                                fetchNextPage();
+                              }
+                            }}
+                          >
+                            {isTooShort ? (
+                              <div className="py-4 px-3 text-center text-xs text-muted-foreground">
+                                Ketik minimal 3 huruf untuk mencari nama pasien atau nomor HP.
+                              </div>
+                            ) : (
+                              <>
+                                <CommandEmpty>
+                                  {patientsFetching ? "Mencari..." : "Pasien tidak ditemukan."}
+                                </CommandEmpty>
+                                <CommandGroup>
+                                  {patients.map((patient) => (
+                                    <CommandItem
+                                      key={patient.id}
+                                      value={patient.id}
+                                      onSelect={() => {
+                                        field.onChange(patient.id);
+                                        setPatientPopoverOpen(false);
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4",
+                                          field.value === patient.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                      />
+                                      <div className="min-w-0">
+                                        <p className="text-sm font-medium truncate">
+                                          {patient.full_name} ({patient.patient_code})
+                                        </p>
+                                        {patient.phone && (
+                                          <p className="text-xs text-muted-foreground">{patient.phone}</p>
+                                        )}
+                                      </div>
+                                    </CommandItem>
+                                  ))}
+                                  {isFetchingNextPage && (
+                                    <div className="py-2 text-center text-xs text-muted-foreground">
+                                      Memuat...
+                                    </div>
+                                  )}
+                                </CommandGroup>
+                              </>
+                            )}
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
 
             <FormField

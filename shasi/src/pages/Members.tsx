@@ -105,6 +105,7 @@ export default function MembersPage() {
     setSearching(true);
     try {
       let userId: string | null = null;
+      let alreadyAdded = false;
 
       try {
         const userResp = await apiClient.get<{ success: boolean; data: UserLookup }>(
@@ -118,11 +119,16 @@ export default function MembersPage() {
           throw err;
         }
         // User not found — create a new user and auto-add to current org
-        const createResp = await apiClient.post<{ success: boolean; data: { id: string } }>(
+        const createResp = await apiClient.post<{
+          success: boolean;
+          user?: { id: string };
+          data?: { id: string };
+        }>(
           API_ENDPOINTS.AUTH.ADMIN_REGISTER,
           { email: email.trim(), password, role }
         );
-        userId = createResp.data?.id || null;
+        userId = createResp.user?.id || createResp.data?.id || null;
+        alreadyAdded = true;
       }
 
       if (!userId) {
@@ -130,10 +136,12 @@ export default function MembersPage() {
         return;
       }
 
-      await apiClient.post(
-        API_ENDPOINTS.ORGANIZATIONS.ADD_MEMBER(activeOrg.id),
-        { user_id: userId, role }
-      );
+      if (!alreadyAdded) {
+        await apiClient.post(
+          API_ENDPOINTS.ORGANIZATIONS.ADD_MEMBER(activeOrg.id),
+          { user_id: userId, role }
+        );
+      }
       toast.success("Anggota berhasil ditambahkan");
       setEmail("");
       setPassword("");

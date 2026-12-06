@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -55,9 +56,34 @@ func NewRepository() *Repository {
 	return &Repository{db: database.DB}
 }
 
-func (r *Repository) List(orgID string, page, limit int) ([]TransactionWithRelations, bool, error) {
+func (r *Repository) List(orgID string, filter ListFilter, page, limit int) ([]TransactionWithRelations, bool, error) {
 	offset := (page - 1) * limit
 	fetchLimit := limit + 1
+
+	where := `
+		WHERE (t.organization_id = $1 OR ($1::text = '' AND t.organization_id IS NULL))
+		  AND t.deleted_at IS NULL
+		  AND t.created_at >= $2
+		  AND t.created_at <= $3`
+	args := []interface{}{orgID, filter.From, filter.To}
+
+	if filter.Status != "" && filter.Status != "all" {
+		args = append(args, filter.Status)
+		where += fmt.Sprintf(` AND t.payment_status = $%d`, len(args))
+	}
+	if filter.PaymentMethod != "" && filter.PaymentMethod != "all" {
+		args = append(args, filter.PaymentMethod)
+		where += fmt.Sprintf(` AND t.payment_method = $%d`, len(args))
+	}
+	if search := strings.TrimSpace(filter.Search); search != "" {
+		args = append(args, "%"+search+"%")
+		idx := len(args)
+		where += fmt.Sprintf(` AND (t.transaction_code ILIKE $%d OR p.full_name ILIKE $%d)`, idx, idx)
+	}
+
+	limitIdx := len(args) + 1
+	offsetIdx := len(args) + 2
+	queryArgs := append(append([]interface{}{}, args...), fetchLimit, offset)
 
 	rows, err := r.db.Query(`
 		SELECT t.id, t.transaction_code, t.appointment_id, t.patient_id, t.subtotal,
@@ -66,11 +92,10 @@ func (r *Repository) List(orgID string, page, limit int) ([]TransactionWithRelat
 		       t.created_at, t.updated_at, p.id, p.full_name, p.patient_code, p.phone, p.whatsapp
 		FROM transactions t
 		LEFT JOIN patients p ON p.id = t.patient_id
-		WHERE (t.organization_id = $1 OR ($1::text = '' AND t.organization_id IS NULL))
-		  AND t.deleted_at IS NULL
+		`+where+fmt.Sprintf(`
 		ORDER BY t.created_at DESC
-		LIMIT $2 OFFSET $3
-	`, orgID, fetchLimit, offset)
+		LIMIT $%d OFFSET $%d
+	`, limitIdx, offsetIdx), queryArgs...)
 	if err != nil {
 		return nil, false, fmt.Errorf("failed to query transactions: %w", err)
 	}
@@ -93,12 +118,22 @@ func (r *Repository) List(orgID string, page, limit int) ([]TransactionWithRelat
 		transactions = transactions[:limit]
 	}
 
-	for i := range transactions {
-		items, err := r.Items(transactions[i].ID)
+	if len(transactions) > 0 {
+		txIDs := make([]string, len(transactions))
+		for i := range transactions {
+			txIDs[i] = transactions[i].ID
+		}
+		itemsByTx, err := r.ItemsBatch(txIDs)
 		if err != nil {
 			return nil, false, err
 		}
-		transactions[i].Items = items
+		for i := range transactions {
+			if items, ok := itemsByTx[transactions[i].ID]; ok {
+				transactions[i].Items = items
+			} else {
+				transactions[i].Items = []TransactionItemWithRelations{}
+			}
+		}
 	}
 	if transactions == nil {
 		transactions = []TransactionWithRelations{}
@@ -193,7 +228,13 @@ func (r *Repository) Create(req CreateRequest, orgID string) (*TransactionWithRe
 }
 
 func (r *Repository) Update(id, orgID, userByID string, updates models.Transaction) error {
-	result, err := r.db.Exec(`
+	return r.updateTx(r.db, id, orgID, userByID, updates)
+}
+
+func (r *Repository) updateTx(exec interface {
+	Exec(query string, args ...interface{}) (sql.Result, error)
+}, id, orgID, userByID string, updates models.Transaction) error {
+	result, err := exec.Exec(`
 		UPDATE transactions
 		SET payment_status = COALESCE(NULLIF($1, ''), payment_status),
 		    payment_method = COALESCE($2, payment_method),
@@ -212,6 +253,24 @@ func (r *Repository) Update(id, orgID, userByID string, updates models.Transacti
 		return fmt.Errorf("failed to update transaction: %w", err)
 	}
 	return checkRows(result)
+}
+
+// MarkPaidAtomically updates the transaction to paid and executes all stock/commission
+// side-effects inside a single database transaction so any shortfall rolls everything back.
+func (r *Repository) MarkPaidAtomically(id, orgID, userByID string, updates models.Transaction) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return fmt.Errorf("failed to begin payment transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	if err := r.updateTx(tx, id, orgID, userByID, updates); err != nil {
+		return err
+	}
+	if err := r.markPaidEffectsTx(tx, id, userByID, orgID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // AddItem inserts a single transaction_item and recalculates the transaction subtotal/total.
@@ -242,7 +301,7 @@ func (r *Repository) AddItem(transactionID, orgID string, item models.Transactio
 		item.Quantity, item.UnitPrice, item.DiscountAmount, item.DiscountType, item.TotalPrice,
 		item.DoctorID, item.TherapistID, commEligible, item.CommissionNotes,
 		item.SelectedConsumableProductID,
-		item.CreatedAt, item.CreatedBy, orgID); err != nil {
+		item.CreatedAt, item.CreatedBy, nullableString(orgID)); err != nil {
 		return nil, fmt.Errorf("failed to add transaction item: %w", err)
 	}
 
@@ -380,6 +439,46 @@ func (r *Repository) Delete(id, orgID, userByID string) error {
 	return checkRows(result)
 }
 
+// ItemsBatch loads all non-deleted items for multiple transactions in a single query.
+func (r *Repository) ItemsBatch(transactionIDs []string) (map[string][]TransactionItemWithRelations, error) {
+	result := make(map[string][]TransactionItemWithRelations)
+	if len(transactionIDs) == 0 {
+		return result, nil
+	}
+
+	rows, err := r.db.Query(`
+		SELECT ti.id, ti.transaction_id, ti.item_type, ti.service_id, ti.product_id,
+		       ti.quantity, ti.unit_price, ti.discount_amount, ti.discount_type, ti.total_price,
+		       ti.doctor_id, ti.therapist_id, ti.created_at,
+		       COALESCE(ti.commission_eligible, TRUE), ti.commission_notes,
+		       s.id, s.name, p.id, p.name, d.id, d.full_name, th.id, th.full_name
+		FROM transaction_items ti
+		LEFT JOIN services s ON s.id = ti.service_id
+		LEFT JOIN products p ON p.id = ti.product_id
+		LEFT JOIN staff d ON d.id = ti.doctor_id
+		LEFT JOIN staff th ON th.id = ti.therapist_id
+		WHERE ti.transaction_id = ANY($1::uuid[])
+		  AND ti.deleted_at IS NULL
+		ORDER BY ti.created_at ASC
+	`, pq.Array(transactionIDs))
+	if err != nil {
+		return nil, fmt.Errorf("failed to query transaction items batch: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		item, err := scanTransactionItem(rows)
+		if err != nil {
+			return nil, err
+		}
+		result[item.TransactionID] = append(result[item.TransactionID], item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to read transaction items batch: %w", err)
+	}
+	return result, nil
+}
+
 func (r *Repository) Items(transactionID string) ([]TransactionItemWithRelations, error) {
 	rows, err := r.db.Query(`
 		SELECT ti.id, ti.transaction_id, ti.item_type, ti.service_id, ti.product_id,
@@ -442,6 +541,14 @@ func (r *Repository) MarkPaidEffects(transactionID, userByID, orgID string) erro
 	}
 	defer tx.Rollback()
 
+	if err := r.markPaidEffectsTx(tx, transactionID, userByID, orgID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *Repository) markPaidEffectsTx(tx *sql.Tx, transactionID, userByID, orgID string) error {
+
 	// Step 1: collect all item rows first, then close the cursor before
 	// issuing any further DML. Running additional queries (commission check)
 	// while a pq Rows cursor is still open causes "unexpected Parse response 'C'".
@@ -501,9 +608,12 @@ func (r *Repository) MarkPaidEffects(transactionID, userByID, orgID string) erro
 				SELECT COALESCE(p.current_stock, 0), p.name,
 				       COALESCE(scg.quantity_used, 1) * $2
 				FROM products p
+				LEFT JOIN service_consumable_group_items scgi
+					ON scgi.product_id = p.id AND scgi.deleted_at IS NULL
 				LEFT JOIN service_consumable_groups scg
-					ON scg.service_id = $3 AND scg.deleted_at IS NULL
+					ON scg.id = scgi.group_id AND scg.service_id = $3 AND scg.deleted_at IS NULL
 				WHERE p.id = $1
+				ORDER BY (scg.id IS NOT NULL) DESC, scg.created_at ASC
 				LIMIT 1
 			`, row.selectedConsumableProductID.String, row.quantity, row.serviceID).
 				Scan(&available, &productName, &required)
@@ -511,10 +621,14 @@ func (r *Repository) MarkPaidEffects(transactionID, userByID, orgID string) erro
 				return fmt.Errorf("failed to check consumable stock for product %s: %w",
 					row.selectedConsumableProductID.String, err)
 			}
-			if float64(available) < required {
+			deductQty := int(math.Ceil(required))
+			if deductQty < 1 {
+				deductQty = 1
+			}
+			if available < deductQty {
 				return fmt.Errorf(
-					"stok %s tidak cukup: dibutuhkan %.0f, tersedia %d. Transaksi dibatalkan",
-					productName, required, available)
+					"stok %s tidak cukup: dibutuhkan %d, tersedia %d. Transaksi dibatalkan",
+					productName, deductQty, available)
 			}
 		}
 	}
@@ -558,15 +672,22 @@ func (r *Repository) MarkPaidEffects(transactionID, userByID, orgID string) erro
 			var required float64
 			err = tx.QueryRow(`
 				SELECT COALESCE(scg.quantity_used, 1) * $2
-				FROM service_consumable_groups scg
-				WHERE scg.service_id = $1 AND scg.deleted_at IS NULL
+				FROM service_consumable_group_items scgi
+				JOIN service_consumable_groups scg
+					ON scg.id = scgi.group_id AND scg.service_id = $1 AND scg.deleted_at IS NULL
+				WHERE scgi.product_id = $3 AND scgi.deleted_at IS NULL
+				ORDER BY scg.created_at ASC
 				LIMIT 1
-			`, row.serviceID, row.quantity).Scan(&required)
+			`, row.serviceID, row.quantity, row.selectedConsumableProductID.String).Scan(&required)
 			if err != nil && err != sql.ErrNoRows {
 				return fmt.Errorf("failed to load consumable qty: %w", err)
 			}
 			if required <= 0 {
 				required = float64(row.quantity) // fallback: 1 unit per session
+			}
+			deductQty := int(math.Ceil(required))
+			if deductQty < 1 {
+				deductQty = 1
 			}
 
 			var currStock, minStock int
@@ -577,7 +698,7 @@ func (r *Repository) MarkPaidEffects(transactionID, userByID, orgID string) erro
 				    updated_at = CURRENT_TIMESTAMP
 				WHERE id = $2
 				RETURNING current_stock, minimum_stock, name
-			`, required, row.selectedConsumableProductID.String).Scan(&currStock, &minStock, &prodName)
+			`, deductQty, row.selectedConsumableProductID.String).Scan(&currStock, &minStock, &prodName)
 			if err != nil {
 				return fmt.Errorf("failed to deduct consumable stock: %w", err)
 			}
@@ -590,7 +711,7 @@ func (r *Repository) MarkPaidEffects(transactionID, userByID, orgID string) erro
 			}
 
 			movID := utils.NewUUID()
-			negRequired := -required
+			negRequired := -deductQty
 			if _, err := tx.Exec(`
 				INSERT INTO stock_movements
 					(id, product_id, movement_type, quantity, reason, reference_id, reference_type,
@@ -665,7 +786,7 @@ func (r *Repository) MarkPaidEffects(transactionID, userByID, orgID string) erro
 			}
 		}
 	}
-	return tx.Commit()
+	return nil
 }
 
 func (r *Repository) insertCommission(tx *sql.Tx, staffID, staffRole, reason, transactionID, itemID, createdBy, orgID string, baseAmount float64, commissionType string, commissionValue float64) error {

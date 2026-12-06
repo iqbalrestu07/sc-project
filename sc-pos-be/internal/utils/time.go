@@ -1,6 +1,10 @@
 package utils
 
-import "time"
+import (
+	"fmt"
+	"strings"
+	"time"
+)
 
 // JakartaLocation is the Asia/Jakarta time zone (UTC+7). It falls back to a
 // fixed offset if the host time zone database is unavailable.
@@ -31,4 +35,64 @@ func JakartaWallClock(t time.Time) time.Time {
 		return t
 	}
 	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), JakartaLocation)
+}
+
+// ParseMonthlyDateRange parses optional `from` and `to` query parameters (YYYY-MM-DD or RFC3339)
+// in Asia/Jakarta time, defaulting to the current calendar month, and enforces a maximum span of 31 days.
+func ParseMonthlyDateRange(fromStr, toStr string) (time.Time, time.Time, error) {
+	now := time.Now().In(JakartaLocation)
+	defaultFrom := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, JakartaLocation)
+	defaultTo := defaultFrom.AddDate(0, 1, 0).Add(-time.Nanosecond)
+
+	fromStr = strings.TrimSpace(fromStr)
+	toStr = strings.TrimSpace(toStr)
+
+	if fromStr == "" && toStr == "" {
+		return defaultFrom, defaultTo, nil
+	}
+
+	var from, to time.Time
+	var err error
+
+	if fromStr != "" {
+		from, err = parseDateBound(fromStr, false)
+		if err != nil {
+			return time.Time{}, time.Time{}, fmt.Errorf("invalid 'from' date: %w", err)
+		}
+	}
+	if toStr != "" {
+		to, err = parseDateBound(toStr, true)
+		if err != nil {
+			return time.Time{}, time.Time{}, fmt.Errorf("invalid 'to' date: %w", err)
+		}
+	}
+
+	if fromStr == "" {
+		from = time.Date(to.Year(), to.Month(), 1, 0, 0, 0, 0, JakartaLocation)
+	}
+	if toStr == "" {
+		to = from.AddDate(0, 1, 0).Add(-time.Nanosecond)
+	}
+
+	if to.Before(from) {
+		return time.Time{}, time.Time{}, fmt.Errorf("'to' date must be after 'from' date")
+	}
+	if to.Sub(from) > 32*24*time.Hour {
+		return time.Time{}, time.Time{}, fmt.Errorf("date range cannot exceed 1 month (31 days)")
+	}
+
+	return from, to, nil
+}
+
+func parseDateBound(raw string, endOfDay bool) (time.Time, error) {
+	if t, err := time.Parse(time.RFC3339, raw); err == nil {
+		return t.In(JakartaLocation), nil
+	}
+	if t, err := time.ParseInLocation("2006-01-02", raw, JakartaLocation); err == nil {
+		if endOfDay {
+			return t.Add(24*time.Hour - time.Nanosecond), nil
+		}
+		return t, nil
+	}
+	return time.Time{}, fmt.Errorf("expected YYYY-MM-DD or RFC3339")
 }

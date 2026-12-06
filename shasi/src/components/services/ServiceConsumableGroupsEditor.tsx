@@ -27,8 +27,14 @@ export function ServiceConsumableGroupsEditor({ serviceId }: Props) {
   // Only consumable products can be the "primary" product of a group
   const consumableProducts = products.filter((p) => p.is_consumable);
 
-  // IDs already used as group primaries — each product can only be a primary once
-  const usedPrimaryIds = new Set((groups ?? []).map((g) => g.name)); // name stores product_id
+  // IDs already used as group primaries — check both legacy UUID name and first item's product_id
+  const usedPrimaryIds = new Set(
+    (groups ?? []).flatMap((g) => {
+      const ids = [g.name];
+      if (g.items?.[0]?.product_id) ids.push(g.items[0].product_id);
+      return ids;
+    })
+  );
 
   // ── Add group form state ──────────────────────────────────────────────────
   const [showAddGroup, setShowAddGroup] = useState(false);
@@ -44,14 +50,18 @@ export function ServiceConsumableGroupsEditor({ serviceId }: Props) {
     if (!newPrimaryProductId) return;
     const primary = consumableProducts.find((p) => p.id === newPrimaryProductId);
     if (!primary) return;
-    // Group name stores the primary product_id so we can resolve it later.
-    // We display primary.name in the UI.
-    await mutations.createGroup.mutateAsync({
-      name: primary.id,            // ← store product_id as the group identifier
+    const createdGroup = await mutations.createGroup.mutateAsync({
+      name: primary.name,
       quantity_used: newGroupQty,
     });
-    // Immediately add the primary product as priority-0 item
-    // (happens in a second call after we get the new group id via cache refetch)
+    // Immediately add the primary product as priority-0 item so POS can select & deduct it
+    if (createdGroup?.id) {
+      await mutations.addItem.mutateAsync({
+        groupId: createdGroup.id,
+        product_id: primary.id,
+        priority: 0,
+      });
+    }
     setNewPrimaryProductId("");
     setNewGroupQty(1);
     setShowAddGroup(false);
@@ -205,12 +215,12 @@ function ConsumableGroupCard({
   const [editingQty, setEditingQty] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState("");
 
-  // group.name stores the primary product_id
-  const primaryProduct = consumableProducts.find((p) => p.id === group.name);
-  const displayName = primaryProduct?.name ?? group.name;
-
   // Defensive: items may be null/undefined from API when list is empty
   const items = group.items ?? [];
+
+  // group.name may store a legacy product UUID or a readable product/group name
+  const primaryProduct = consumableProducts.find((p) => p.id === group.name);
+  const displayName = primaryProduct?.name ?? items[0]?.product_name ?? group.name;
 
   const usedProductIds = new Set(items.map((i) => i.product_id));
   // Also exclude the primary product itself from the alternatives list

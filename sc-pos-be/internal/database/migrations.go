@@ -346,6 +346,48 @@ func RunMigrations() error {
 		return fmt.Errorf("failed to add composite performance indexes: %w", err)
 	}
 
+	// ---------------------------------------------------------------------------
+	// 19) Trigram (pg_trgm) + composite indexes for fast patient search and
+	//     1-month scoped transaction/commission/appointment queries.
+	// ---------------------------------------------------------------------------
+	if _, err := DB.Exec(`
+		CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+		CREATE INDEX IF NOT EXISTS idx_patients_full_name_trgm
+			ON patients USING gin (full_name gin_trgm_ops)
+			WHERE deleted_at IS NULL AND COALESCE(is_active, true) = true;
+
+		CREATE INDEX IF NOT EXISTS idx_patients_phone_trgm
+			ON patients USING gin (phone gin_trgm_ops)
+			WHERE deleted_at IS NULL AND COALESCE(is_active, true) = true AND phone IS NOT NULL;
+
+		CREATE INDEX IF NOT EXISTS idx_patients_whatsapp_trgm
+			ON patients USING gin (whatsapp gin_trgm_ops)
+			WHERE deleted_at IS NULL AND COALESCE(is_active, true) = true AND whatsapp IS NOT NULL;
+
+		CREATE INDEX IF NOT EXISTS idx_patients_code_trgm
+			ON patients USING gin (patient_code gin_trgm_ops)
+			WHERE deleted_at IS NULL AND COALESCE(is_active, true) = true;
+
+		CREATE INDEX IF NOT EXISTS idx_patients_org_name
+			ON patients (organization_id, full_name)
+			WHERE deleted_at IS NULL AND COALESCE(is_active, true) = true;
+
+		CREATE INDEX IF NOT EXISTS idx_transactions_org_created_at
+			ON transactions (organization_id, created_at DESC)
+			WHERE deleted_at IS NULL;
+
+		CREATE INDEX IF NOT EXISTS idx_commissions_org_created_at
+			ON commissions (organization_id, created_at DESC)
+			WHERE deleted_at IS NULL;
+
+		CREATE INDEX IF NOT EXISTS idx_appointments_org_scheduled
+			ON appointments (organization_id, scheduled_at)
+			WHERE deleted_at IS NULL;
+	`); err != nil {
+		return fmt.Errorf("failed to add trigram and composite indexes: %w", err)
+	}
+
 	return nil
 }
 

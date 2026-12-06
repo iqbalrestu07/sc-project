@@ -45,28 +45,55 @@ import {
 import { useTransactions } from "@/hooks/useTransactions";
 import { useClinicSettings } from "@/hooks/useClinicSettings";
 import { PAYMENT_STATUSES, PAYMENT_METHODS, type TransactionWithRelations } from "@/types/transaction";
-import { format, isWithinInterval } from "date-fns";
+import { format, differenceInDays, startOfMonth, endOfMonth } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import { Search, Receipt, Eye, MoreHorizontal, Trash2, CreditCard, Calendar, Filter, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { DateRangeFilter, getDateRangeFromPreset, type PeriodPreset } from "@/components/filters";
+import { useDebounce } from "@/hooks/useDebounce";
+import { toast } from "sonner";
 
 export default function Transactions() {
   const [page, setPage] = useState(1);
   const limit = 20;
 
-  const { transactions, hasNext, isLoading, updatePaymentStatus, deleteTransaction, fetchTransactionDetail } = useTransactions(page, limit);
-  const { settings } = useClinicSettings();
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [methodFilter, setMethodFilter] = useState<string>("all");
-  const [dateFilter, setDateFilter] = useState<{ from: Date | undefined; to: Date | undefined; preset: PeriodPreset }>({
-    from: undefined,
-    to: undefined,
-    preset: "all",
+  const [dateFilter, setDateFilter] = useState<{ from: Date | undefined; to: Date | undefined; preset: PeriodPreset }>(() => {
+    const range = getDateRangeFromPreset("this_month");
+    return { from: range.from, to: range.to, preset: "this_month" };
   });
+
+  const handleDateFilterChange = (next: { from: Date | undefined; to: Date | undefined; preset: PeriodPreset }) => {
+    if (next.preset === "all" || next.preset === "this_year") {
+      const range = getDateRangeFromPreset("this_month");
+      setDateFilter({ from: range.from, to: range.to, preset: "this_month" });
+      setPage(1);
+      return;
+    }
+    if (next.from && next.to && differenceInDays(next.to, next.from) > 31) {
+      toast.error("Rentang tanggal transaksi maksimal 1 bulan (31 hari)");
+      return;
+    }
+    setDateFilter(next);
+    setPage(1);
+  };
+
+  const effectiveFrom = dateFilter.from ?? startOfMonth(new Date());
+  const effectiveTo = dateFilter.to ?? endOfMonth(new Date());
+
+  const { transactions, hasNext, isLoading, updatePaymentStatus, deleteTransaction, fetchTransactionDetail } = useTransactions(page, limit, {
+    from: effectiveFrom.toISOString(),
+    to: effectiveTo.toISOString(),
+    status: statusFilter,
+    payment_method: methodFilter,
+    search: debouncedSearch,
+  });
+  const { settings } = useClinicSettings();
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionWithRelations | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
@@ -87,37 +114,7 @@ export default function Transactions() {
     return statusConfig || { label: status, color: "bg-muted text-muted-foreground" };
   };
 
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
-      // Search filter
-      const matchesSearch =
-        tx.transaction_code?.toLowerCase().includes(search.toLowerCase()) ||
-        tx.patient?.full_name?.toLowerCase().includes(search.toLowerCase());
-      
-      // Status filter
-      const matchesStatus = statusFilter === "all" || tx.payment_status === statusFilter;
-      
-      // Payment method filter
-      const matchesMethod = methodFilter === "all" || tx.payment_method === methodFilter;
-      
-      // Date filter — use paid_at for paid transactions, fallback to created_at
-      let matchesDate = true;
-      const txDateRaw = tx.paid_at || tx.created_at;
-      if (txDateRaw) {
-        const txDate = new Date(txDateRaw);
-        if (dateFilter.from && dateFilter.to) {
-          matchesDate = isWithinInterval(txDate, { start: dateFilter.from, end: dateFilter.to });
-        } else if (dateFilter.preset !== "all") {
-          const range = getDateRangeFromPreset(dateFilter.preset);
-          if (range.from && range.to) {
-            matchesDate = isWithinInterval(txDate, { start: range.from, end: range.to });
-          }
-        }
-      }
-      
-      return matchesSearch && matchesStatus && matchesMethod && matchesDate;
-    });
-  }, [transactions, search, statusFilter, methodFilter, dateFilter]);
+  const filteredTransactions = transactions;
 
   const handleViewDetails = async (tx: TransactionWithRelations) => {
     setSelectedTransaction(tx);
@@ -273,10 +270,12 @@ export default function Transactions() {
     setSearch("");
     setStatusFilter("all");
     setMethodFilter("all");
-    setDateFilter({ from: undefined, to: undefined, preset: "all" });
+    const range = getDateRangeFromPreset("this_month");
+    setDateFilter({ from: range.from, to: range.to, preset: "this_month" });
+    setPage(1);
   };
 
-  const hasActiveFilters = search || statusFilter !== "all" || methodFilter !== "all" || dateFilter.preset !== "all";
+  const hasActiveFilters = search || statusFilter !== "all" || methodFilter !== "all" || dateFilter.preset !== "this_month";
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 pt-16 lg:pt-8 animate-fade-in">
@@ -345,7 +344,7 @@ export default function Transactions() {
               </div>
               <DateRangeFilter
                 value={dateFilter}
-                onChange={setDateFilter}
+                onChange={handleDateFilterChange}
               />
             </div>
             

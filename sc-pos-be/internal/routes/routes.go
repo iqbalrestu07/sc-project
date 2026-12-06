@@ -93,7 +93,7 @@ func SetupRoutes(router *gin.Engine, store storage.Storage) {
 		_ = canReadSettings
 
 		// ── Auth protected routes ─────────────────────────────────────────
-		authModule.RegisterProtectedRoutes(protectedAPI, adminOnly)
+		authModule.RegisterProtectedRoutes(protectedAPI, canOrgAdmin)
 
 		// ── Organization & RBAC routes ────────────────────────────────────
 		orgModule.RegisterRoutes(protectedAPI, canOrgAdmin)

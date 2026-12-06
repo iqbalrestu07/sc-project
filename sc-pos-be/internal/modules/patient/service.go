@@ -42,6 +42,9 @@ func (s *service) ListAll(orgID string) ([]models.Patient, error) {
 
 func (s *service) List(orgID, search string, page, limit int, whatsappOnly bool) ([]models.Patient, bool, int, error) {
 	search = strings.TrimSpace(search)
+	if search != "" && len([]rune(search)) < 3 {
+		return []models.Patient{}, false, 0, nil
+	}
 	return s.repo.List(orgID, search, page, limit, whatsappOnly)
 }
 
