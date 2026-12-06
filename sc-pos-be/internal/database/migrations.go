@@ -339,6 +339,13 @@ func RunMigrations() error {
 		return fmt.Errorf("failed to seed/migrate quiz scenarios: %w", err)
 	}
 
+	// ---------------------------------------------------------------------------
+	// 18) Composite & hot-path indexes for multi-tenant queries
+	// ---------------------------------------------------------------------------
+	if _, err := DB.Exec(createCompositePerformanceIndexes); err != nil {
+		return fmt.Errorf("failed to add composite performance indexes: %w", err)
+	}
+
 	return nil
 }
 
@@ -683,6 +690,74 @@ func seedOrMigrateQuizScenarios() error {
 	}
 	return nil
 }
+
+const createCompositePerformanceIndexes = `
+-- Auth / Org / RBAC hot path (runs on every authenticated request)
+CREATE INDEX IF NOT EXISTS idx_org_members_org_user_active
+	ON organization_members (org_id, user_id)
+	WHERE deleted_at IS NULL AND is_active = true;
+CREATE INDEX IF NOT EXISTS idx_user_permissions_user_org
+	ON user_permissions (user_id, org_id);
+
+-- Appointments: calendar, queue, patient history, reminder job & quiz conversion
+CREATE INDEX IF NOT EXISTS idx_appointments_org_scheduled
+	ON appointments (organization_id, scheduled_at)
+	WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_appointments_patient_scheduled
+	ON appointments (patient_id, scheduled_at DESC)
+	WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_appointments_reminder_pending
+	ON appointments (scheduled_at)
+	WHERE status = 'scheduled' AND reminder_sent_at IS NULL AND deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_appointments_org_quiz
+	ON appointments (organization_id)
+	WHERE quiz_submission_id IS NOT NULL AND deleted_at IS NULL;
+
+-- Transactions & Dashboard revenue reports
+CREATE INDEX IF NOT EXISTS idx_transactions_org_created
+	ON transactions (organization_id, created_at DESC)
+	WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_transactions_org_paid_created
+	ON transactions (organization_id, created_at DESC)
+	WHERE payment_status = 'paid' AND deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_transactions_patient_created
+	ON transactions (patient_id, created_at DESC)
+	WHERE deleted_at IS NULL AND patient_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_transaction_items_tx_active
+	ON transaction_items (transaction_id)
+	WHERE deleted_at IS NULL;
+
+-- Patients, Services, Products (tenant-scoped list, sort & public landing catalog)
+CREATE INDEX IF NOT EXISTS idx_patients_org_name
+	ON patients (organization_id, full_name)
+	WHERE deleted_at IS NULL AND is_active = true;
+CREATE INDEX IF NOT EXISTS idx_services_org_landing
+	ON services (organization_id, COALESCE(sort_order, 0), name)
+	WHERE deleted_at IS NULL AND COALESCE(is_active, true) = true AND COALESCE(show_on_landing, false) = true;
+CREATE INDEX IF NOT EXISTS idx_services_org_name
+	ON services (organization_id, name)
+	WHERE deleted_at IS NULL AND COALESCE(is_active, true) = true;
+CREATE INDEX IF NOT EXISTS idx_products_org_name
+	ON products (organization_id, name)
+	WHERE deleted_at IS NULL AND COALESCE(is_active, true) = true;
+
+-- Commissions, Stock Movements & Consumable Usage Logs
+CREATE INDEX IF NOT EXISTS idx_commissions_org_created
+	ON commissions (organization_id, created_at DESC)
+	WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_stock_movements_org_created
+	ON stock_movements (organization_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_consumable_usage_org_created
+	ON consumable_usage_logs (organization_id, created_at DESC);
+
+-- Omnichannel chat (inbox sort, webhook lookup & message thread pagination)
+CREATE INDEX IF NOT EXISTS idx_omni_conversations_org_last_msg
+	ON omni_conversations (organization_id, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_omni_conversations_lookup
+	ON omni_conversations (organization_id, platform, customer_identifier);
+CREATE INDEX IF NOT EXISTS idx_omni_messages_conv_ts
+	ON omni_messages (conversation_id, timestamp DESC);
+`
 
 const createLandingFeatureTables = `
 CREATE TABLE IF NOT EXISTS promotions (

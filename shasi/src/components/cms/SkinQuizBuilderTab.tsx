@@ -1,12 +1,25 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Layers, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  BarChart3,
+  ChevronsUpDown,
+  GitBranch,
+  Layers,
+  LayoutList,
+  Loader2,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import { apiClient, API_ENDPOINTS, ApiResponse } from "@/integrations/api";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -25,6 +38,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useServices } from "@/hooks/useServices";
+import { SkinQuizTreeView } from "./SkinQuizTreeView";
 import type {
   QuizAnalytics,
   QuizQuestion,
@@ -38,6 +52,9 @@ export function SkinQuizBuilderTab() {
   const { data: servicesData } = useServices("", 1, 100);
   const services = servicesData?.data ?? [];
 
+  const [viewMode, setViewMode] = useState<"list" | "tree">("list");
+  const [tagPickerOpen, setTagPickerOpen] = useState(false);
+  const [tagSearch, setTagSearch] = useState("");
   const [scenarioDialogOpen, setScenarioDialogOpen] = useState(false);
   const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
   const [selectedScenarioId, setSelectedScenarioId] = useState("");
@@ -76,7 +93,7 @@ export function SkinQuizBuilderTab() {
   const [ruleForm, setRuleForm] = useState({
     name: "",
     priority: 100,
-    required_tags_text: "",
+    required_tags: [] as string[],
     recommended_service_id: "",
     custom_headline: "",
     custom_reason: "",
@@ -282,8 +299,7 @@ export function SkinQuizBuilderTab() {
 
   const createRule = useMutation({
     mutationFn: async () => {
-      const required_tags = ruleForm.required_tags_text
-        .split(",")
+      const required_tags = ruleForm.required_tags
         .map((t) => t.trim().toUpperCase())
         .filter(Boolean);
       await apiClient.post(API_ENDPOINTS.SKIN_QUIZ.RULES, {
@@ -302,10 +318,12 @@ export function SkinQuizBuilderTab() {
     onSuccess: () => {
       invalidateAll();
       setRuleDialogOpen(false);
+      setTagPickerOpen(false);
+      setTagSearch("");
       setRuleForm({
         name: "",
         priority: 100,
-        required_tags_text: "",
+        required_tags: [],
         recommended_service_id: "",
         custom_headline: "",
         custom_reason: "",
@@ -317,6 +335,46 @@ export function SkinQuizBuilderTab() {
     },
     onError: (err: Error) => toast({ variant: "destructive", title: "Error", description: err.message }),
   });
+
+  const tagGroups = useMemo(() => {
+    const qLower = tagSearch.trim().toLowerCase();
+    return questions
+      .map((q) => {
+        const seen = new Set<string>();
+        const opts = (q.options ?? [])
+          .map((o) => ({
+            tagKey: o.tag_key.trim().toUpperCase(),
+            label: o.label,
+          }))
+          .filter((o) => {
+            if (!o.tagKey || seen.has(o.tagKey)) return false;
+            seen.add(o.tagKey);
+            if (!qLower) return true;
+            return (
+              o.tagKey.toLowerCase().includes(qLower) ||
+              o.label.toLowerCase().includes(qLower)
+            );
+          });
+        return {
+          questionId: q.id,
+          stepOrder: q.step_order,
+          questionText: q.question_text,
+          options: opts,
+        };
+      })
+      .filter((g) => g.options.length > 0);
+  }, [questions, tagSearch]);
+
+  const toggleRequiredTag = (tagKey: string) => {
+    const norm = tagKey.trim().toUpperCase();
+    if (!norm) return;
+    setRuleForm((prev) => ({
+      ...prev,
+      required_tags: prev.required_tags.includes(norm)
+        ? prev.required_tags.filter((t) => t !== norm)
+        : [...prev.required_tags, norm],
+    }));
+  };
 
   const deleteRule = useMutation({
     mutationFn: async (id: string) => {
@@ -449,8 +507,60 @@ export function SkinQuizBuilderTab() {
         </CardContent>
       </Card>
 
-      {/* Questions & Options */}
-      <Card>
+      {/* View Mode Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
+        <div>
+          <p className="text-sm font-semibold">
+            {activeScenarioObj ? activeScenarioObj.name : "Detail Scenario Quiz"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Pilih tampilan daftar terpisah atau Tree View untuk melihat alur quiz secara menyeluruh.
+          </p>
+        </div>
+        <div className="inline-flex items-center rounded-md border bg-muted/40 p-1 self-start sm:self-auto">
+          <Button
+            type="button"
+            size="sm"
+            variant={viewMode === "list" ? "default" : "ghost"}
+            className="h-8 px-3 text-xs gap-1.5"
+            onClick={() => setViewMode("list")}
+          >
+            <LayoutList className="h-3.5 w-3.5" />
+            List View
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={viewMode === "tree" ? "default" : "ghost"}
+            className="h-8 px-3 text-xs gap-1.5"
+            onClick={() => setViewMode("tree")}
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            Tree View
+          </Button>
+        </div>
+      </div>
+
+      {viewMode === "tree" ? (
+        <SkinQuizTreeView
+          scenario={activeScenarioObj}
+          questions={questions}
+          rules={rules}
+          isLoading={questionsLoading || rulesLoading}
+          onAddQuestion={() => setQuestionDialogOpen(true)}
+          onAddOption={(questionId) => {
+            setSelectedQuestionId(questionId);
+            setOptionDialogOpen(true);
+          }}
+          onAddRule={() => setRuleDialogOpen(true)}
+          onDeleteQuestion={(id) => deleteQuestion.mutate(id)}
+          onDeleteOption={(id) => deleteOption.mutate(id)}
+          onDeleteRule={(id) => deleteRule.mutate(id)}
+        />
+      ) : (
+        <>
+          {/* Questions & Options */}
+          <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle>
@@ -626,6 +736,8 @@ export function SkinQuizBuilderTab() {
           )}
         </CardContent>
       </Card>
+        </>
+      )}
 
       {/* Dialogs */}
       <Dialog open={questionDialogOpen} onOpenChange={setQuestionDialogOpen}>
@@ -747,13 +859,110 @@ export function SkinQuizBuilderTab() {
             </div>
 
             <div className="space-y-2">
-              <Label>Required Tags (pisahkan koma)</Label>
-              <Input
-                value={ruleForm.required_tags_text}
-                onChange={(e) => setRuleForm({ ...ruleForm, required_tags_text: e.target.value })}
-                placeholder="CONCERN_PIGMENT, SKIN_SENSITIVE"
-                className="font-mono"
-              />
+              <Label>Required Tags (Pilih Multiple dari Opsi Quiz)</Label>
+              <Popover open={tagPickerOpen} onOpenChange={setTagPickerOpen} modal={true}>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={tagPickerOpen}
+                    className="w-full justify-between font-normal"
+                  >
+                    <span className="truncate">
+                      {ruleForm.required_tags.length > 0
+                        ? `${ruleForm.required_tags.length} tag dipilih`
+                        : "Pilih tag jawaban dari daftar opsi..."}
+                    </span>
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-[460px] max-w-[calc(100vw-3rem)] p-3 space-y-2"
+                  onWheel={(e) => e.stopPropagation()}
+                >
+                  <Input
+                    value={tagSearch}
+                    onChange={(e) => setTagSearch(e.target.value)}
+                    placeholder="Cari label opsi atau tag key..."
+                    className="h-8 text-xs"
+                  />
+                  <div className="max-h-60 overflow-y-auto space-y-3 pr-1">
+                    {tagGroups.length > 0 ? (
+                      tagGroups.map((group) => (
+                        <div key={group.questionId} className="space-y-1">
+                          <p className="text-[11px] font-semibold text-muted-foreground px-1">
+                            Langkah {group.stepOrder}: {group.questionText}
+                          </p>
+                          {group.options.map((opt) => {
+                            const checked = ruleForm.required_tags.includes(opt.tagKey);
+                            return (
+                              <label
+                                key={opt.tagKey}
+                                className="flex items-start gap-2.5 rounded-md px-2 py-1.5 text-xs hover:bg-muted/60 cursor-pointer"
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  onCheckedChange={() => toggleRequiredTag(opt.tagKey)}
+                                  className="mt-0.5"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-medium leading-snug">{opt.label}</p>
+                                  <p className="font-mono text-[10px] text-muted-foreground">
+                                    {opt.tagKey}
+                                  </p>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-muted-foreground text-center py-3">
+                        Tidak ada opsi tag yang cocok.
+                      </p>
+                    )}
+                  </div>
+                  {tagSearch.trim() &&
+                    !ruleForm.required_tags.includes(tagSearch.trim().toUpperCase()) && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className="w-full h-7 text-xs font-mono"
+                        onClick={() => {
+                          toggleRequiredTag(tagSearch);
+                          setTagSearch("");
+                        }}
+                      >
+                        + Tambah tag custom: {tagSearch.trim().toUpperCase()}
+                      </Button>
+                    )}
+                </PopoverContent>
+              </Popover>
+
+              {ruleForm.required_tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {ruleForm.required_tags.map((tag) => (
+                    <Badge
+                      key={tag}
+                      variant="secondary"
+                      className="font-mono text-[11px] gap-1 pr-1"
+                    >
+                      {tag}
+                      <button
+                        type="button"
+                        onClick={() => toggleRequiredTag(tag)}
+                        className="rounded-full hover:bg-muted-foreground/20 p-0.5 cursor-pointer"
+                        aria-label={`Hapus tag ${tag}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">

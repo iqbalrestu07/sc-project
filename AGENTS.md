@@ -273,7 +273,7 @@ React 18 + TypeScript, Vite, shadcn/ui (Radix), Tailwind CSS, TanStack Query v5,
 - `pos/POSInterface` — POS checkout (new tx or add to existing draft)
 - `visit_notes/VisitNoteFormDialog` — rekam medis form
 - `landing/ShasiLogo3D` + `SkinQuizSection` + `BookingModal` + `BeforeAfterSlider` — landing page interaktif (tanpa harga), Skin Quiz & Online Booking
-- `cms/PromotionsTab` + `cms/SkinQuizBuilderTab` — manajemen promo voucher & Skin Quiz Builder
+- `cms/PromotionsTab` + `cms/SkinQuizBuilderTab` + `cms/SkinQuizTreeView` — manajemen promo voucher & Skin Quiz Builder (List View & Tree View)
 - `layout/MainLayout` + `Sidebar` + `OrgSwitcher` — layout + org switch
 
 ### Key Hooks

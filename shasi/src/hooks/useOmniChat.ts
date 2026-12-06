@@ -58,11 +58,14 @@ export const useOmniChat = (conversationId?: string) => {
 
   // WebSocket Connection
   useEffect(() => {
-    if (!activeOrg?.id) return;
+    const token = localStorage.getItem('access_token');
+    if (!activeOrg?.id || !token) return;
 
     // Get the base URL from apiClient and replace http with ws
     const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
-    const wsUrl = baseUrl.replace(/^http/, 'ws') + `/omni/ws?org_id=${activeOrg.id}`;
+    const wsUrl =
+      baseUrl.replace(/^http/, 'ws') +
+      `/omni/ws?org_id=${encodeURIComponent(activeOrg.id)}&token=${encodeURIComponent(token)}`;
 
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;

@@ -97,23 +97,70 @@ func defaultClinicSettings() *models.ClinicSettings {
 }
 
 func mergeClinicSettings(current *models.ClinicSettings, req models.ClinicSettings) {
-	current.ClinicName = req.ClinicName
-	current.Address = req.Address
-	current.Phone = req.Phone
-	current.Email = req.Email
-	current.TaxRate = req.TaxRate
-	current.TaxInclusive = req.TaxInclusive
-	current.LowStockAlerts = req.LowStockAlerts
-	current.AppointmentReminders = req.AppointmentReminders
-	current.ExpiryWarnings = req.ExpiryWarnings
-	current.ReminderHoursBefore = req.ReminderHoursBefore
-	current.WhatsAppReminderEnabled = req.WhatsAppReminderEnabled
-	current.EmailReminderEnabled = req.EmailReminderEnabled
-	current.WhatsAppBusinessPhoneID = req.WhatsAppBusinessPhoneID
-	current.InvoiceHeaderTitle = req.InvoiceHeaderTitle
-	current.InvoiceHeaderDescription = req.InvoiceHeaderDescription
-	current.InvoiceFooterText = req.InvoiceFooterText
-	current.MapsEmbedUrl = req.MapsEmbedUrl
-	current.LogoURL = req.LogoURL
-	current.FaviconURL = req.FaviconURL
+	if req.ClinicName != nil {
+		current.ClinicName = req.ClinicName
+	}
+	if req.Address != nil {
+		current.Address = req.Address
+	}
+	if req.Phone != nil {
+		current.Phone = req.Phone
+	}
+	if req.Email != nil {
+		current.Email = req.Email
+	}
+	if req.TaxRate != nil {
+		current.TaxRate = req.TaxRate
+	}
+	if req.TaxInclusive != nil {
+		current.TaxInclusive = req.TaxInclusive
+	}
+	if req.LowStockAlerts != nil {
+		current.LowStockAlerts = req.LowStockAlerts
+	}
+	if req.AppointmentReminders != nil {
+		current.AppointmentReminders = req.AppointmentReminders
+	}
+	if req.ExpiryWarnings != nil {
+		current.ExpiryWarnings = req.ExpiryWarnings
+	}
+	if req.ReminderHoursBefore != nil {
+		current.ReminderHoursBefore = req.ReminderHoursBefore
+	}
+	if req.WhatsAppReminderEnabled != nil {
+		current.WhatsAppReminderEnabled = req.WhatsAppReminderEnabled
+	}
+	if req.EmailReminderEnabled != nil {
+		current.EmailReminderEnabled = req.EmailReminderEnabled
+	}
+	if req.WhatsAppBusinessPhoneID != nil {
+		current.WhatsAppBusinessPhoneID = req.WhatsAppBusinessPhoneID
+	}
+	if req.InvoiceHeaderTitle != nil {
+		current.InvoiceHeaderTitle = req.InvoiceHeaderTitle
+	}
+	if req.InvoiceHeaderDescription != nil {
+		current.InvoiceHeaderDescription = req.InvoiceHeaderDescription
+	}
+	if req.InvoiceFooterText != nil {
+		current.InvoiceFooterText = req.InvoiceFooterText
+	}
+	if req.WaInvoiceHeaderTitle != nil {
+		current.WaInvoiceHeaderTitle = req.WaInvoiceHeaderTitle
+	}
+	if req.WaInvoiceHeaderDescription != nil {
+		current.WaInvoiceHeaderDescription = req.WaInvoiceHeaderDescription
+	}
+	if req.WaInvoiceFooterText != nil {
+		current.WaInvoiceFooterText = req.WaInvoiceFooterText
+	}
+	if req.MapsEmbedUrl != nil {
+		current.MapsEmbedUrl = req.MapsEmbedUrl
+	}
+	if req.LogoURL != nil {
+		current.LogoURL = req.LogoURL
+	}
+	if req.FaviconURL != nil {
+		current.FaviconURL = req.FaviconURL
+	}
 }

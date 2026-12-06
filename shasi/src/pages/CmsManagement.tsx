@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient, API_ENDPOINTS, ApiResponse } from "@/integrations/api";
 import { PageHeader } from "@/components/layout";
@@ -139,20 +139,25 @@ export default function CmsManagement() {
     is_active: true,
   });
 
-  // Update hero when data loads
-  useState(() => {
-    if (hero) setHeroForm(hero);
-  });
+  // Reset unsaved form slices when switching organization
+  useEffect(() => {
+    setHeroForm({});
+    setAboutForm({});
+    setCtaForm({});
+    setContactForm({});
+  }, [activeOrg?.slug]);
 
-  // Mutations
+  // Mutations (merge with existing server data so partial edits never wipe other fields)
   const updateHero = useMutation({
     mutationFn: async (data: Partial<CmsHero>) => {
+      const merged = { ...(hero ?? {}), ...data };
       await apiClient.put(
         API_ENDPOINTS.CMS.PAGE_UPDATE("hero"),
-        data
+        merged
       );
     },
     onSuccess: () => {
+      setHeroForm({});
       queryClient.invalidateQueries({ queryKey: ["cms-hero-admin"] });
       queryClient.invalidateQueries({ queryKey: ["cms-hero"] });
       toast({ title: "Hero section updated!" });
@@ -164,12 +169,14 @@ export default function CmsManagement() {
 
   const updateAbout = useMutation({
     mutationFn: async (data: Partial<CmsAbout>) => {
+      const merged = { ...(about ?? {}), ...data };
       await apiClient.put(
         API_ENDPOINTS.CMS.PAGE_UPDATE("about"),
-        data
+        merged
       );
     },
     onSuccess: () => {
+      setAboutForm({});
       queryClient.invalidateQueries({ queryKey: ["cms-about-admin"] });
       queryClient.invalidateQueries({ queryKey: ["cms-about"] });
       toast({ title: "About section updated!" });
@@ -181,12 +188,14 @@ export default function CmsManagement() {
 
   const updateCta = useMutation({
     mutationFn: async (data: Partial<CmsCta>) => {
+      const merged = { ...(cta ?? {}), ...data };
       await apiClient.put(
         API_ENDPOINTS.CMS.PAGE_UPDATE("cta"),
-        data
+        merged
       );
     },
     onSuccess: () => {
+      setCtaForm({});
       queryClient.invalidateQueries({ queryKey: ["cms-cta-admin"] });
       queryClient.invalidateQueries({ queryKey: ["cms-cta"] });
       toast({ title: "CTA section updated!" });
@@ -198,12 +207,14 @@ export default function CmsManagement() {
 
   const updateContact = useMutation({
     mutationFn: async (data: Partial<CmsContact>) => {
+      const merged = { ...(contact ?? {}), ...data };
       await apiClient.put(
         API_ENDPOINTS.CMS.PAGE_UPDATE("contact"),
-        data
+        merged
       );
     },
     onSuccess: () => {
+      setContactForm({});
       queryClient.invalidateQueries({ queryKey: ["cms-contact-admin"] });
       queryClient.invalidateQueries({ queryKey: ["cms-contact"] });
       toast({ title: "Contact info updated!" });
@@ -215,7 +226,7 @@ export default function CmsManagement() {
 
   const createGalleryItem = useMutation({
     mutationFn: async (data: Omit<CmsGallery, "id" | "created_at" | "updated_at" | "display_order">) => {
-      const currentGallery = queryClient.getQueryData<CmsGallery[]>(["cms-gallery-admin"]) || gallery || [];
+      const currentGallery = queryClient.getQueryData<CmsGallery[]>(["cms-gallery-admin", activeOrg?.slug]) || gallery || [];
       const newItem: CmsGallery = {
         ...data,
         id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9),
@@ -249,7 +260,7 @@ export default function CmsManagement() {
 
   const deleteGalleryItem = useMutation({
     mutationFn: async (id: string) => {
-      const currentGallery = queryClient.getQueryData<CmsGallery[]>(["cms-gallery-admin"]) || gallery || [];
+      const currentGallery = queryClient.getQueryData<CmsGallery[]>(["cms-gallery-admin", activeOrg?.slug]) || gallery || [];
       const updatedGallery = currentGallery.filter((item) => item.id !== id);
       await apiClient.put(
         API_ENDPOINTS.CMS.PAGE_UPDATE("gallery"),
@@ -269,7 +280,7 @@ export default function CmsManagement() {
   // Services Overview mutations
   const createService = useMutation({
     mutationFn: async (data: Omit<CmsServiceOverview, "id" | "created_at" | "updated_at">) => {
-      const currentServices = queryClient.getQueryData<CmsServiceOverview[]>(["cms-services-overview-admin"]) || servicesOverview || [];
+      const currentServices = queryClient.getQueryData<CmsServiceOverview[]>(["cms-services-overview-admin", activeOrg?.slug]) || servicesOverview || [];
       const newServiceItem: CmsServiceOverview = {
         ...data,
         id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9),
@@ -296,7 +307,7 @@ export default function CmsManagement() {
 
   const updateService = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Omit<CmsServiceOverview, "id" | "created_at" | "updated_at"> }) => {
-      const currentServices = queryClient.getQueryData<CmsServiceOverview[]>(["cms-services-overview-admin"]) || servicesOverview || [];
+      const currentServices = queryClient.getQueryData<CmsServiceOverview[]>(["cms-services-overview-admin", activeOrg?.slug]) || servicesOverview || [];
       const updatedServices = currentServices.map((s) => 
         s.id === id ? { ...s, ...data, updated_at: new Date().toISOString() } : s
       );
@@ -320,7 +331,7 @@ export default function CmsManagement() {
 
   const deleteService = useMutation({
     mutationFn: async (id: string) => {
-      const currentServices = queryClient.getQueryData<CmsServiceOverview[]>(["cms-services-overview-admin"]) || servicesOverview || [];
+      const currentServices = queryClient.getQueryData<CmsServiceOverview[]>(["cms-services-overview-admin", activeOrg?.slug]) || servicesOverview || [];
       const updatedServices = currentServices.filter((s) => s.id !== id);
       await apiClient.put(
         API_ENDPOINTS.CMS.PAGE_UPDATE("services-overview"),
@@ -339,7 +350,7 @@ export default function CmsManagement() {
 
   const toggleService = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
-      const currentServices = queryClient.getQueryData<CmsServiceOverview[]>(["cms-services-overview-admin"]) || servicesOverview || [];
+      const currentServices = queryClient.getQueryData<CmsServiceOverview[]>(["cms-services-overview-admin", activeOrg?.slug]) || servicesOverview || [];
       const updatedServices = currentServices.map((s) => 
         s.id === id ? { ...s, is_active, updated_at: new Date().toISOString() } : s
       );

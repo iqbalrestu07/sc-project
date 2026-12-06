@@ -96,7 +96,7 @@ shasi/
 │   │   ├── staff/                   # Komponen khusus staff
 │   │   ├── transactions/            # Komponen khusus transaksi
 │   │   ├── pos/                     # POS + ConsumableSelectionDialog
-│   │   ├── cms/                     # Komponen CMS editor (ImageUpload, PromotionsTab, SkinQuizBuilderTab)
+│   │   ├── cms/                     # Komponen CMS editor (ImageUpload, PromotionsTab, SkinQuizBuilderTab, SkinQuizTreeView)
 │   │   ├── visit_notes/             # Komponen khusus rekam medis
 │   │   │   └── VisitNoteFormDialog.tsx # Dialog form rekam medis (pre/post treatment, follow-up)
 │   │   ├── landing/                 # Landing page (ShasiLogo3D, BeforeAfterSlider, SkinQuizSection, BookingModal, dll)

@@ -349,12 +349,12 @@ Frontend                            Backend
    │  GET /api/omni/conversations      │  → List semua conversation
    │  GET /api/omni/conversations/:id/messages  → Pesan dalam conversation
    │                                   │
-   │  WebSocket: /api/omni/ws?org_id=<id>   → Real-time updates
+   │  WebSocket: /api/omni/ws?org_id=<id>&token=<jwt>   → Real-time updates
    │←──────────────────────────────────┤
    │  Event: new_message / updated     │
 ```
 
-Hook `useOmniChat` menghandle WebSocket connection secara otomatis.
+Hook `useOmniChat` menghandle WebSocket connection secara otomatis (mengirim `token` dan `org_id` lewat query parameter saat handshake karena API WebSocket browser tidak mendukung custom header; `AuthMiddleware` & `OrgMiddleware` memvalidasi keduanya saat `Upgrade: websocket`).
 
 ---
 

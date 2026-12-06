@@ -35,21 +35,27 @@ func IsValidRole(role string) bool {
 // AuthMiddleware validates JWT token
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		var token string
 		authHeader := c.GetHeader("Authorization")
-		if authHeader == "" {
+		if authHeader != "" {
+			parts := strings.Split(authHeader, " ")
+			if len(parts) != 2 || parts[0] != "Bearer" {
+				utils.ErrorResponse(c, http.StatusUnauthorized, "invalid authorization format")
+				c.Abort()
+				return
+			}
+			token = parts[1]
+		} else if strings.EqualFold(c.GetHeader("Upgrade"), "websocket") {
+			// Browser WebSocket API cannot set custom Authorization headers during handshake
+			token = strings.TrimSpace(c.Query("token"))
+		}
+
+		if token == "" {
 			utils.ErrorResponse(c, http.StatusUnauthorized, "missing authorization header")
 			c.Abort()
 			return
 		}
 
-		parts := strings.Split(authHeader, " ")
-		if len(parts) != 2 || parts[0] != "Bearer" {
-			utils.ErrorResponse(c, http.StatusUnauthorized, "invalid authorization format")
-			c.Abort()
-			return
-		}
-
-		token := parts[1]
 		claims, err := auth.VerifyToken(token)
 		if err != nil {
 			utils.ErrorResponse(c, http.StatusUnauthorized, "invalid token")
@@ -86,6 +92,9 @@ func AuthMiddleware() gin.HandlerFunc {
 func OrgMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		orgID := c.GetHeader("X-Organization-ID")
+		if orgID == "" && strings.EqualFold(c.GetHeader("Upgrade"), "websocket") {
+			orgID = strings.TrimSpace(c.Query("org_id"))
+		}
 		if orgID == "" {
 			// Org context is optional for some routes; only block if required downstream
 			c.Next()

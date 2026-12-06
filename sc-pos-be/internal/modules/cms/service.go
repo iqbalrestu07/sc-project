@@ -34,6 +34,30 @@ func (s *service) GetPage(pageID, orgID string) (interface{}, error) {
 }
 
 func (s *service) UpsertPage(pageID, orgID string, data interface{}, userID string) (interface{}, error) {
+	if incomingMap, ok := data.(map[string]interface{}); ok {
+		existing, err := s.repo.GetPage(pageID, orgID)
+		if err != nil {
+			return nil, err
+		}
+		if existing != nil {
+			if existingMap, ok := existing.Data.(map[string]interface{}); ok {
+				merged := make(map[string]interface{}, len(existingMap)+len(incomingMap))
+				for k, v := range existingMap {
+					if k == "id" || k == "created_at" || k == "updated_at" {
+						continue
+					}
+					merged[k] = v
+				}
+				for k, v := range incomingMap {
+					if k == "id" || k == "created_at" || k == "updated_at" {
+						continue
+					}
+					merged[k] = v
+				}
+				data = merged
+			}
+		}
+	}
 	page, err := s.repo.UpsertPage(pageID, orgID, data, userID)
 	if err != nil {
 		return nil, err
