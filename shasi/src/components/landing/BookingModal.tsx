@@ -179,7 +179,7 @@ export function BookingModal({ open, prefill, onBookingSuccess, onClose }: Booki
                 Terima Kasih, {ticket.patient_name}!
               </h4>
               <p className="text-sm text-burgundy-950/75 mt-1">
-                Janji temu Anda telah masuk ke sistem jadwal klinik kami.
+                Janji temu Anda telah masuk ke sistem jadwal kami.
               </p>
             </div>
 
@@ -236,7 +236,7 @@ export function BookingModal({ open, prefill, onBookingSuccess, onClose }: Booki
             {services.length === 0 ? (
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-3">
                 <p>
-                  Layanan online belum diaktifkan di sistem klinik. Anda tetap dapat langsung
+                  Layanan online belum diaktifkan di sistem kami. Anda tetap dapat langsung
                   membuat janji melalui WhatsApp resmi kami.
                 </p>
                 <a

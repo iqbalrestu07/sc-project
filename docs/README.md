@@ -1,6 +1,6 @@
 # SC-Project — Dokumentasi Index
 
-> **SC-Project** adalah sistem manajemen klinik kecantikan (aesthetic clinic) berbasis **multi-tenant SaaS** dengan **RBAC granular**.  
+> **SC-Project** adalah sistem manajemen rumah cantik (aesthetic clinic) berbasis **multi-tenant SaaS** dengan **RBAC granular**.  
 > Monorepo terdiri dari backend Go (`sc-pos-be`) dan frontend React (`shasi`).
 
 > **⚠️ Aturan untuk AI Agent:**

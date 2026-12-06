@@ -48,7 +48,7 @@ Update bagian relevan saja (jangan rewrite file). Ubah `_Last updated_` ke hari 
 
 ## 1. Project Overview
 
-**SC Project** — sistem manajemen klinik kecantikan, **multi-tenant SaaS** + **RBAC granular**.
+**SC Project** — sistem manajemen rumah cantik, **multi-tenant SaaS** + **RBAC granular**.
 
 | Sub-project | Lokasi       | Stack                                         | Port |
 | ----------- | ------------ | --------------------------------------------- | ---- |

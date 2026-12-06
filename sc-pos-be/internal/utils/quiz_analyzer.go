@@ -140,7 +140,7 @@ var knownClusters = map[string]serviceCluster{
 		area:            "general",
 		tagKey:          "CONCERN_CONSULTATION",
 		optionLabel:     "Belum Yakin — Ingin Konsultasi & Analisa Dokter Dahulu",
-		optionDesc:      "Konsultasi langsung bersama tim klinik untuk menentukan rencana perawatan paling tepat.",
+		optionDesc:      "Konsultasi langsung bersama tim kami untuk menentukan rencana perawatan paling tepat.",
 		landingCategory: "wajah_kulit",
 		defaultSubtitle: "Konsultasi & Analisa Medis",
 		reasonTemplate:  "Langkah terbaik sebelum tindakan intensif: %s membantu menganalisa kondisi kulit atau tubuh Anda secara menyeluruh untuk hasil yang aman dan optimal.",
@@ -149,10 +149,10 @@ var knownClusters = map[string]serviceCluster{
 		key:             "general_wellness",
 		area:            "general",
 		tagKey:          "CONCERN_GENERAL_CARE",
-		optionLabel:     "Perawatan Spesifik & Relaksasi Klinik",
-		optionDesc:      "Perawatan pilihan sesuai kebutuhan pribadi Anda di klinik.",
+		optionLabel:     "Perawatan Spesifik & Relaksasi",
+		optionDesc:      "Perawatan pilihan sesuai kebutuhan pribadi Anda.",
 		landingCategory: "wajah_kulit",
-		defaultSubtitle: "Perawatan Khusus Klinik",
+		defaultSubtitle: "Perawatan Khusus Rumah Cantik",
 		reasonTemplate:  "Sesuai preferensi kunjungan Anda, %s menjadi pilihan perawatan yang tepat untuk membantu menjaga kesehatan dan kenyamanan Anda.",
 	},
 }
@@ -433,10 +433,10 @@ func BuildServiceQuizPlan(services []QuizServiceInput) GeneratedQuizPlan {
 		{
 			StepOrder:    3,
 			QuestionText: "Preferensi durasi kunjungan yang Anda inginkan?",
-			Subtitle:     "Menyesuaikan waktu luang Anda di klinik",
+			Subtitle:     "Menyesuaikan waktu luang Anda di rumah cantik",
 			Options: []GeneratedQuizOption{
-				{Label: "Cepat & Praktis (≤ 45 Menit)", Description: "Cocok untuk jadwal padat namun tetap maksimal.", TagKey: "PREF_EXPRESS", SortOrder: 1},
-				{Label: "Intensif & Relaksasi (≥ 60 Menit)", Description: "Perawatan menyeluruh dengan waktu relaksasi lebih lama.", TagKey: "PREF_RELAX", SortOrder: 2},
+				{Label: "Cepat & Praktis", Description: "Cocok untuk jadwal padat namun tetap maksimal.", TagKey: "PREF_EXPRESS", SortOrder: 1},
+				{Label: "Intensif & Relaksasi", Description: "Perawatan menyeluruh dengan waktu relaksasi lebih lama.", TagKey: "PREF_RELAX", SortOrder: 2},
 			},
 		},
 	}

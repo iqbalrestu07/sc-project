@@ -34,7 +34,7 @@ export default function LandingPage() {
   useDynamicFavicon(clinicInfo?.favicon_url);
   useDynamicSEO({
     title: clinicInfo?.clinic_name || "Shasi Beauty Care",
-    description: clinicInfo?.address || "Selamat datang di klinik kecantikan kami.",
+    description: clinicInfo?.address || "Selamat datang di rumah cantik kami.",
     image: clinicInfo?.logo_url,
     url: window.location.href,
   });

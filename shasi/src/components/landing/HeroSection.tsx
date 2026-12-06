@@ -49,10 +49,10 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
     hero?.trust_metrics && hero.trust_metrics.length > 0
       ? hero.trust_metrics
       : [
-          { value: "4.9★", label: "167+ Ulasan Google" },
-          { value: "1.000+", label: "Klien Puas Terlayani" },
-          { value: "100%", label: "Dokter & Terapis Resmi" },
-        ];
+        { value: "4.9★", label: "167+ Ulasan Google" },
+        { value: "1.000+", label: "Klien Puas Terlayani" },
+        { value: "100%", label: "Dokter & Terapis Resmi" },
+      ];
 
   return (
     <section
@@ -96,7 +96,7 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
           >
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-burgundy-950/75 backdrop-blur-md border border-gold-400/40 text-gold-300 text-xs font-medium tracking-wider uppercase mb-6">
               <span className="w-2 h-2 rounded-full bg-gold-400 animate-ping" />
-              Klinik Estetika &amp; Perawatan Kulit
+              Rumah Cantik &amp; Perawatan Kulit
             </div>
 
             <h1 className="font-serif text-4xl sm:text-6xl lg:text-[66px] font-semibold leading-[1.06] tracking-tight text-cream-50">
