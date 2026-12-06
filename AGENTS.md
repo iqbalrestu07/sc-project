@@ -5,6 +5,14 @@
 
 ---
 
+## 🧹 Aturan Kebersihan Build & Test (Hemat Storage)
+
+- **WAJIB bersihkan artefak build & bekas test** setiap selesai verifikasi (`npm run build`, `go build`, `playwright`, `vitest`, dll.) agar tidak memenuhi storage laptop:
+  - Hapus `shasi/dist`, `shasi/playwright-report`, `shasi/test-results`
+  - Hapus binary sementara di `sc-pos-be/` (mis. `sc-pos-be/tmp_server`, `sc-pos-be/server` jika baru dibuild untuk test)
+
+---
+
 ## ⚠️ Aturan Dokumentasi untuk AI Agent
 
 ### Kapan WAJIB update dokumentasi
