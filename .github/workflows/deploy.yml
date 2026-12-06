@@ -8,7 +8,6 @@ on:
 env:
   REGISTRY: ghcr.io
   BACKEND_IMAGE: ghcr.io/iqbalrestu07/sc-project-backend
-  FRONTEND_IMAGE: ghcr.io/iqbalrestu07/sc-project-frontend
 
 jobs:
   build-and-push:
@@ -39,20 +38,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Build and push frontend image
-        uses: docker/build-push-action@v7
-        with:
-          context: ./shasi
-          push: true
-          tags: ${{ env.FRONTEND_IMAGE }}:latest
-          build-args: |
-            VITE_API_BASE_URL=/api
-            VITE_GTAG_ID=${{ vars.VITE_GTAG_ID }}
-            VITE_GTM_ID=${{ vars.VITE_GTM_ID || 'GTM-WM6XJ42S' }}
-            VITE_GOOGLE_ADS_CONVERSION_LABEL=${{ vars.VITE_GOOGLE_ADS_CONVERSION_LABEL }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
@@ -72,11 +57,21 @@ jobs:
             echo "Pulling latest code..."
             git pull origin main
 
+            echo "Syncing BACKEND_BASE_URL into .env..."
+            TARGET_BASE_URL="${{ secrets.BACKEND_BASE_URL || vars.BACKEND_BASE_URL || 'https://api.shasi-beauty.com' }}"
+            if [ -f .env ]; then
+              if grep -q "^BACKEND_BASE_URL=" .env; then
+                sed -i "s|^BACKEND_BASE_URL=.*|BACKEND_BASE_URL=${TARGET_BASE_URL}|" .env
+              else
+                echo "BACKEND_BASE_URL=${TARGET_BASE_URL}" >> .env
+              fi
+            fi
+
             echo "Logging in to ghcr.io..."
             echo "${{ secrets.GHCR_PAT }}" | sudo docker login ghcr.io -u ${{ secrets.GHCR_USER }} --password-stdin
 
             echo "Pulling latest images..."
-            sudo docker compose --profile cloudflare pull backend frontend
+            sudo docker compose --profile cloudflare pull backend
 
             echo "Restarting containers..."
             sudo docker compose --profile cloudflare up -d --remove-orphans
