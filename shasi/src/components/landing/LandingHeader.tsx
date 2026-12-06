@@ -28,8 +28,8 @@ export function LandingHeader({ onOpenBooking }: LandingHeaderProps) {
 
   const navLinks = [
     { href: "#about", label: "Tentang" },
-    { href: "#services", label: "Layanan" },
     { href: "#analisis-kulit", label: "Analisis Kulit", badge: "Interaktif" },
+    { href: "#services", label: "Layanan" },
     { href: "#promotions", label: "Promo" },
     { href: "#testimonials", label: "Testimoni" },
     { href: "#contact", label: "Kontak" },
@@ -72,7 +72,7 @@ export function LandingHeader({ onOpenBooking }: LandingHeaderProps) {
                 {brandName}
               </span>
               <span className="text-[10px] uppercase tracking-[0.22em] text-cream-200/75 block mt-1">
-                Aesthetic &amp; Skin Clinic
+                Rumah Cantik
               </span>
             </div>
           </Link>

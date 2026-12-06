@@ -139,10 +139,8 @@ export function BookingModal({ open, prefill, onBookingSuccess, onClose }: Booki
   };
 
   const fallbackWaUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-    `Halo Shasi Beauty Care, saya ingin membuat janji perawatan:\n• Nama: ${
-      patientName || "-"
-    }\n• Tanggal: ${preferredDate} pukul ${preferredTime} WIB\n${
-      notes ? `• Catatan: ${notes}` : ""
+    `Halo Shasi Beauty Care, saya ingin membuat janji perawatan:\n• Nama: ${patientName || "-"
+    }\n• Tanggal: ${preferredDate} pukul ${preferredTime} WIB\n${notes ? `• Catatan: ${notes}` : ""
     }`
   )}`;
 
@@ -263,7 +261,7 @@ export function BookingModal({ open, prefill, onBookingSuccess, onClose }: Booki
                 >
                   {services.map((svc) => (
                     <option key={svc.id} value={svc.id}>
-                      {svc.name} ({svc.duration_minutes} Menit)
+                      {svc.name}
                     </option>
                   ))}
                 </select>
@@ -298,25 +296,25 @@ export function BookingModal({ open, prefill, onBookingSuccess, onClose }: Booki
                     {(slots && slots.length > 0
                       ? slots
                       : (
-                          overview?.clinic_slots ?? [
-                            "09:00",
-                            "10:00",
-                            "11:00",
-                            "12:00",
-                            "13:00",
-                            "14:00",
-                            "15:00",
-                            "16:00",
-                            "17:00",
-                            "18:00",
-                            "19:00",
-                            "20:00",
-                          ]
-                        ).map((time) => ({
-                          time,
-                          label: `${time} WIB`,
-                          available: true,
-                        }))
+                        overview?.clinic_slots ?? [
+                          "09:00",
+                          "10:00",
+                          "11:00",
+                          "12:00",
+                          "13:00",
+                          "14:00",
+                          "15:00",
+                          "16:00",
+                          "17:00",
+                          "18:00",
+                          "19:00",
+                          "20:00",
+                        ]
+                      ).map((time) => ({
+                        time,
+                        label: `${time} WIB`,
+                        available: true,
+                      }))
                     ).map((slot) => {
                       const active = preferredTime === slot.time;
                       return (
@@ -325,13 +323,12 @@ export function BookingModal({ open, prefill, onBookingSuccess, onClose }: Booki
                           type="button"
                           disabled={!slot.available}
                           onClick={() => setPreferredTime(slot.time)}
-                          className={`py-2 px-2 rounded-xl text-xs font-semibold border transition-colors ${
-                            !slot.available
-                              ? "border-cream-200 bg-cream-200/60 text-burgundy-950/35 line-through cursor-not-allowed"
-                              : active
+                          className={`py-2 px-2 rounded-xl text-xs font-semibold border transition-colors ${!slot.available
+                            ? "border-cream-200 bg-cream-200/60 text-burgundy-950/35 line-through cursor-not-allowed"
+                            : active
                               ? "border-burgundy-800 bg-burgundy-800 text-cream-50 cursor-pointer"
                               : "border-cream-300 bg-white text-burgundy-900 hover:border-burgundy-800 cursor-pointer"
-                          }`}
+                            }`}
                         >
                           {slot.label}
                         </button>

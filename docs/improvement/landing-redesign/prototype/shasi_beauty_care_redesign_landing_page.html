@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,7 +9,9 @@
   <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
 
   <!-- Three.js (r128) for Real-Time Interactive 3D Hero & Scroll Choreography -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -56,14 +59,24 @@
 
   <style>
     /* Custom Scrollbar */
-    ::-webkit-scrollbar { width: 8px; }
-    ::-webkit-scrollbar-track { background: #FAF6F0; }
-    ::-webkit-scrollbar-thumb { background: #69121D; border-radius: 9999px; }
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #FAF6F0;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #69121D;
+      border-radius: 9999px;
+    }
 
     /* Luxury Backgrounds */
     .bg-hero-obsidian {
       background: radial-gradient(circle at 72% 45%, #5C0F19 0%, #32050B 48%, #1C0205 100%);
     }
+
     .bg-burgundy-mesh {
       background-color: #32050B;
       background-image:
@@ -87,12 +100,14 @@
         transition: width 0.25s ease, height 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
         mix-blend-mode: difference;
       }
+
       .custom-cursor-ring.hovered {
         width: 58px;
         height: 58px;
         background-color: rgba(212, 175, 55, 0.16);
         border-color: #E5C158;
       }
+
       .custom-cursor-dot {
         position: fixed;
         top: 0;
@@ -113,21 +128,21 @@
       transform-style: preserve-3d;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
     }
+
     .spotlight-card::before {
       content: "";
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      background: radial-gradient(
-        420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-        rgba(212, 175, 55, 0.16),
-        transparent 65%
-      );
+      background: radial-gradient(420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+          rgba(212, 175, 55, 0.16),
+          transparent 65%);
       opacity: 0;
       transition: opacity 0.35s ease;
       pointer-events: none;
       z-index: 1;
     }
+
     .spotlight-card:hover::before {
       opacity: 1;
     }
@@ -138,6 +153,7 @@
       transform: translateY(28px);
       transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
     }
+
     .reveal-up.is-visible {
       opacity: 1;
       transform: translateY(0);
@@ -150,17 +166,35 @@
     }
 
     /* Hide scrollbar for mobile tabs */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
 
     @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.45); }
-      50% { box-shadow: 0 0 0 12px rgba(212, 175, 55, 0); }
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.45);
+      }
+
+      50% {
+        box-shadow: 0 0 0 12px rgba(212, 175, 55, 0);
+      }
     }
-    .pulse-gold { animation: pulseGlow 2.6s infinite; }
+
+    .pulse-gold {
+      animation: pulseGlow 2.6s infinite;
+    }
   </style>
 </head>
-<body class="bg-cream-100 text-burgundy-950 font-sans antialiased selection:bg-gold-500 selection:text-burgundy-950 overflow-x-hidden">
+
+<body
+  class="bg-cream-100 text-burgundy-950 font-sans antialiased selection:bg-gold-500 selection:text-burgundy-950 overflow-x-hidden">
 
   <!-- Custom Magnetic Cursor Elements -->
   <div id="cursor-ring" class="custom-cursor-ring hidden lg:block"></div>
@@ -168,28 +202,37 @@
 
   <!-- Top Scroll Progress Bar -->
   <div class="fixed top-0 left-0 right-0 h-[3px] z-[60] bg-transparent">
-    <div id="scroll-progress" class="h-full bg-gradient-to-r from-gold-600 via-gold-400 to-gold-300 w-0 transition-all duration-75"></div>
+    <div id="scroll-progress"
+      class="h-full bg-gradient-to-r from-gold-600 via-gold-400 to-gold-300 w-0 transition-all duration-75"></div>
   </div>
 
   <!-- =========================================================
        1. GLASSMORPHIC STICKY NAVIGATION
   ========================================================== -->
-  <header id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-burgundy-950/80 backdrop-blur-xl border-b border-gold-500/20">
+  <header id="navbar"
+    class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-burgundy-950/80 backdrop-blur-xl border-b border-gold-500/20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-20">
-        
+
         <!-- Brand Logo (Interlocking Double S + Ginkgo Leaf) -->
         <a href="#" class="flex items-center gap-3 group magnetic-target">
-          <div class="w-11 h-11 rounded-full bg-cream-50 border-2 border-gold-500 flex items-center justify-center shadow-sm group-hover:rotate-6 transition-transform duration-300 overflow-hidden">
+          <div
+            class="w-11 h-11 rounded-full bg-cream-50 border-2 border-gold-500 flex items-center justify-center shadow-sm group-hover:rotate-6 transition-transform duration-300 overflow-hidden">
             <svg class="w-8 h-8" viewBox="0 0 48 48" fill="none">
               <!-- Ginkgo Stem & Fan Leaf (Top-Right Diagonal) -->
-              <path d="M16 41C19 32 23 24 28 18" stroke="#D4AF37" stroke-width="1.3" stroke-linecap="round"/>
-              <path d="M23 20C19 15 19 8 24 6C26 5 28 7 29 9C31 6 36 6 39 9C42 12 42 17 39 20C36 23 30 23 26 22" fill="#FAF3DC" stroke="#D4AF37" stroke-width="1.4" stroke-linejoin="round"/>
-              <path d="M26 20L24 9M27 20L30 8M28 21L36 11M28 21.5L38 17" stroke="#D4AF37" stroke-width="0.9" stroke-linecap="round" opacity="0.85"/>
+              <path d="M16 41C19 32 23 24 28 18" stroke="#D4AF37" stroke-width="1.3" stroke-linecap="round" />
+              <path d="M23 20C19 15 19 8 24 6C26 5 28 7 29 9C31 6 36 6 39 9C42 12 42 17 39 20C36 23 30 23 26 22"
+                fill="#FAF3DC" stroke="#D4AF37" stroke-width="1.4" stroke-linejoin="round" />
+              <path d="M26 20L24 9M27 20L30 8M28 21L36 11M28 21.5L38 17" stroke="#D4AF37" stroke-width="0.9"
+                stroke-linecap="round" opacity="0.85" />
               <!-- Upper-Left S Monogram -->
-              <path d="M24 19.5C24 16.8 21.2 15.5 18 15.5C14.8 15.5 12.5 17.2 12.5 19.8C12.5 22.8 16 23.5 19.2 24.5C22.4 25.5 24.5 27 24.5 30C24.5 32.8 21.8 34.5 18.2 34.5C14.8 34.5 12.5 33 12 31" stroke="#6E4726" stroke-width="2.3" stroke-linecap="round"/>
+              <path
+                d="M24 19.5C24 16.8 21.2 15.5 18 15.5C14.8 15.5 12.5 17.2 12.5 19.8C12.5 22.8 16 23.5 19.2 24.5C22.4 25.5 24.5 27 24.5 30C24.5 32.8 21.8 34.5 18.2 34.5C14.8 34.5 12.5 33 12 31"
+                stroke="#6E4726" stroke-width="2.3" stroke-linecap="round" />
               <!-- Lower-Right Interlocking S Monogram -->
-              <path d="M28 24.5C28 21.8 25.2 20.5 22 20.5C18.8 20.5 16.5 22.2 16.5 24.8C16.5 27.8 20 28.5 23.2 29.5C26.4 30.5 28.5 32 28.5 35C28.5 37.8 25.8 39.5 22.2 39.5C18.8 39.5 16.5 38 16 36" stroke="#6E4726" stroke-width="2.3" stroke-linecap="round"/>
+              <path
+                d="M28 24.5C28 21.8 25.2 20.5 22 20.5C18.8 20.5 16.5 22.2 16.5 24.8C16.5 27.8 20 28.5 23.2 29.5C26.4 30.5 28.5 32 28.5 35C28.5 37.8 25.8 39.5 22.2 39.5C18.8 39.5 16.5 38 16 36"
+                stroke="#6E4726" stroke-width="2.3" stroke-linecap="round" />
             </svg>
           </div>
           <div>
@@ -197,7 +240,7 @@
               Shasi Beauty Care
             </span>
             <span class="text-[10px] uppercase tracking-[0.22em] text-cream-200/75 block mt-1">
-              Aesthetic &amp; Skin Clinic
+              Rumah Cantik
             </span>
           </div>
         </a>
@@ -206,9 +249,11 @@
         <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-cream-100/90">
           <a href="#tentang" class="hover:text-gold-400 transition-colors py-2 magnetic-target">Tentang</a>
           <a href="#layanan" class="hover:text-gold-400 transition-colors py-2 magnetic-target">Layanan</a>
-          <a href="#analisis-kulit" class="hover:text-gold-400 transition-colors py-2 magnetic-target flex items-center gap-1.5">
+          <a href="#analisis-kulit"
+            class="hover:text-gold-400 transition-colors py-2 magnetic-target flex items-center gap-1.5">
             <span>Analisis Kulit</span>
-            <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-gold-500/20 text-gold-300 border border-gold-400/30">Interaktif</span>
+            <span
+              class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-gold-500/20 text-gold-300 border border-gold-400/30">Interaktif</span>
           </a>
           <a href="#promo" class="hover:text-gold-400 transition-colors py-2 magnetic-target">Promo</a>
           <a href="#testimoni" class="hover:text-gold-400 transition-colors py-2 magnetic-target">Testimoni</a>
@@ -217,29 +262,33 @@
 
         <!-- Right CTAs -->
         <div class="hidden md:flex items-center gap-3">
-          <button onclick="openDashboardModal()" title="Preview Integrasi Dashboard" class="magnetic-target p-2.5 rounded-full text-cream-200/80 hover:text-gold-400 hover:bg-burgundy-800/80 border border-transparent hover:border-gold-500/30 transition-all flex items-center gap-2 text-xs cursor-pointer">
+          <button onclick="openDashboardModal()" title="Preview Integrasi Dashboard"
+            class="magnetic-target p-2.5 rounded-full text-cream-200/80 hover:text-gold-400 hover:bg-burgundy-800/80 border border-transparent hover:border-gold-500/30 transition-all flex items-center gap-2 text-xs cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
             </svg>
             <span class="hidden lg:inline">Portal Staff</span>
           </button>
 
-          <button onclick="openBookingModal()" class="magnetic-target px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-burgundy-950 font-semibold text-sm shadow-gold-glow transition-all cursor-pointer">
+          <button onclick="openBookingModal()"
+            class="magnetic-target px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-burgundy-950 font-semibold text-sm shadow-gold-glow transition-all cursor-pointer">
             Buat Janji
           </button>
         </div>
 
         <!-- Mobile Menu Trigger -->
         <div class="flex items-center gap-2 md:hidden">
-          <button onclick="openBookingModal()" class="px-3.5 py-2 rounded-full bg-gold-500 text-burgundy-950 font-semibold text-xs">
+          <button onclick="openBookingModal()"
+            class="px-3.5 py-2 rounded-full bg-gold-500 text-burgundy-950 font-semibold text-xs">
             Buat Janji
           </button>
-          <button id="mobile-menu-btn" aria-label="Buka Menu" class="p-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 transition-colors">
+          <button id="mobile-menu-btn" aria-label="Buka Menu"
+            class="p-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 transition-colors">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
         </div>
@@ -247,13 +296,20 @@
     </div>
 
     <!-- Mobile Dropdown -->
-    <div id="mobile-menu" class="hidden md:hidden bg-burgundy-950/95 backdrop-blur-xl border-t border-gold-500/20 px-4 pt-3 pb-6 space-y-2">
-      <a href="#tentang" onclick="closeMobileMenu()" class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Tentang Kami</a>
-      <a href="#layanan" onclick="closeMobileMenu()" class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Layanan Perawatan</a>
-      <a href="#analisis-kulit" onclick="closeMobileMenu()" class="block px-4 py-2.5 rounded-xl text-gold-300 hover:bg-burgundy-800 font-medium">✦ Analisis Kulit Cepat</a>
-      <a href="#promo" onclick="closeMobileMenu()" class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Promo Bulanan</a>
-      <a href="#testimoni" onclick="closeMobileMenu()" class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Testimoni Klien</a>
-      <a href="#kontak" onclick="closeMobileMenu()" class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Lokasi &amp; Kontak</a>
+    <div id="mobile-menu"
+      class="hidden md:hidden bg-burgundy-950/95 backdrop-blur-xl border-t border-gold-500/20 px-4 pt-3 pb-6 space-y-2">
+      <a href="#tentang" onclick="closeMobileMenu()"
+        class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Tentang Kami</a>
+      <a href="#layanan" onclick="closeMobileMenu()"
+        class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Layanan Perawatan</a>
+      <a href="#analisis-kulit" onclick="closeMobileMenu()"
+        class="block px-4 py-2.5 rounded-xl text-gold-300 hover:bg-burgundy-800 font-medium">✦ Analisis Kulit Cepat</a>
+      <a href="#promo" onclick="closeMobileMenu()"
+        class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Promo Bulanan</a>
+      <a href="#testimoni" onclick="closeMobileMenu()"
+        class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Testimoni Klien</a>
+      <a href="#kontak" onclick="closeMobileMenu()"
+        class="block px-4 py-2.5 rounded-xl text-cream-100 hover:bg-burgundy-800 font-medium">Lokasi &amp; Kontak</a>
     </div>
   </header>
 
@@ -261,50 +317,60 @@
        2. INTERACTIVE THREE.JS 3D HERO SECTION
        Reacts to Mouse Parallax, Scroll Depth, & Interactive Preset Controls
   ========================================================== -->
-  <section id="hero-section" class="relative min-h-screen bg-hero-obsidian text-cream-100 pt-28 pb-16 lg:pt-32 lg:pb-20 flex items-center overflow-hidden">
-    
+  <section id="hero-section"
+    class="relative min-h-screen bg-hero-obsidian text-cream-100 pt-28 pb-16 lg:pt-32 lg:pb-20 flex items-center overflow-hidden">
+
     <!-- Full-Section Interactive Three.js WebGL Canvas -->
     <div id="hero-3d-wrapper" class="absolute inset-0 z-0">
       <canvas id="hero-3d-canvas" class="w-full h-full block"></canvas>
     </div>
 
     <!-- Ambient Radial Vignette for Text Legibility -->
-    <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-burgundy-950/90 via-burgundy-950/55 to-transparent z-[1]"></div>
+    <div
+      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-burgundy-950/90 via-burgundy-950/55 to-transparent z-[1]">
+    </div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        
+
         <!-- Left Column: Editorial Headline & Magnetic Actions -->
         <div class="lg:col-span-7 text-center lg:text-left">
-          <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-burgundy-950/75 backdrop-blur-md border border-gold-400/40 text-gold-300 text-xs font-medium tracking-wider uppercase mb-6">
+          <div
+            class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-burgundy-950/75 backdrop-blur-md border border-gold-400/40 text-gold-300 text-xs font-medium tracking-wider uppercase mb-6">
             <span class="w-2 h-2 rounded-full bg-gold-400 animate-ping"></span>
             Klinik Estetika &amp; Perawatan Kulit
           </div>
 
-          <h1 class="font-serif text-4xl sm:text-6xl lg:text-[68px] font-semibold leading-[1.05] tracking-tight text-cream-50">
+          <h1
+            class="font-serif text-4xl sm:text-6xl lg:text-[68px] font-semibold leading-[1.05] tracking-tight text-cream-50">
             Keindahan Alami, <br class="hidden sm:inline" />
             <span class="italic text-gold-400 font-normal">Sentuhan Profesional</span>
           </h1>
 
           <p class="mt-6 text-cream-200/85 text-base sm:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 font-light">
-            Rasakan perpaduan ilmu dermatologi estetika modern dan formulasi serum berpresisi tinggi yang dipersonalisasi khusus untuk karakter kulit Anda di <strong class="font-medium text-cream-50">Shasi Beauty Care</strong>.
+            Rasakan perpaduan ilmu dermatologi estetika modern dan formulasi serum berpresisi tinggi yang
+            dipersonalisasi khusus untuk karakter kulit Anda di <strong class="font-medium text-cream-50">Shasi Beauty
+              Care</strong>.
           </p>
 
           <!-- Magnetic Primary & Secondary CTAs -->
           <div class="mt-9 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-            <button onclick="openBookingModal()" class="magnetic-target pulse-gold w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-burgundy-950 font-bold text-sm sm:text-base shadow-gold-glow transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+            <button onclick="openBookingModal()"
+              class="magnetic-target pulse-gold w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-burgundy-950 font-bold text-sm sm:text-base shadow-gold-glow transition-all flex items-center justify-center gap-2.5 cursor-pointer">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
               </svg>
               Buat Janji Sekarang
             </button>
 
-            <a href="#analisis-kulit" class="magnetic-target w-full sm:w-auto px-7 py-4 rounded-full bg-burgundy-950/65 hover:bg-burgundy-900 backdrop-blur-md border border-gold-400/50 text-cream-50 font-medium text-sm sm:text-base transition-all flex items-center justify-center gap-2.5">
+            <a href="#analisis-kulit"
+              class="magnetic-target w-full sm:w-auto px-7 py-4 rounded-full bg-burgundy-950/65 hover:bg-burgundy-900 backdrop-blur-md border border-gold-400/50 text-cream-50 font-medium text-sm sm:text-base transition-all flex items-center justify-center gap-2.5">
               <svg class="w-5 h-5 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
               </svg>
               Cek Kebutuhan Kulit (30 Detik)
             </a>
@@ -329,13 +395,16 @@
 
         <!-- Right Column: Interactive 3D Logo Controller Overlay -->
         <div class="lg:col-span-5 flex flex-col items-center lg:items-end justify-end min-h-[300px] sm:min-h-[380px]">
-          
+
           <!-- Interactive 3D Logo Preset Switcher Pill -->
-          <div class="mt-auto bg-burgundy-950/75 backdrop-blur-xl border border-gold-400/35 rounded-2xl p-4 shadow-2xl max-w-xs w-full">
+          <div
+            class="mt-auto bg-burgundy-950/75 backdrop-blur-xl border border-gold-400/35 rounded-2xl p-4 shadow-2xl max-w-xs w-full">
             <div class="flex items-center justify-between mb-2.5">
-              <span class="text-[10px] uppercase tracking-[0.2em] text-gold-400 font-semibold flex items-center gap-1.5">
+              <span
+                class="text-[10px] uppercase tracking-[0.2em] text-gold-400 font-semibold flex items-center gap-1.5">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
                 </svg>
                 3D Shasi Emblem
               </span>
@@ -343,18 +412,22 @@
             </div>
 
             <div class="grid grid-cols-3 gap-1.5" id="three-mode-buttons">
-              <button type="button" data-mode="brand" class="three-mode-btn active py-2 px-2 rounded-xl text-[11px] font-semibold bg-gold-500 text-burgundy-950 transition-all cursor-pointer">
+              <button type="button" data-mode="brand"
+                class="three-mode-btn active py-2 px-2 rounded-xl text-[11px] font-semibold bg-gold-500 text-burgundy-950 transition-all cursor-pointer">
                 Pearl &amp; Bronze
               </button>
-              <button type="button" data-mode="royal" class="three-mode-btn py-2 px-2 rounded-xl text-[11px] font-medium bg-burgundy-900/80 text-cream-100 hover:text-gold-300 border border-gold-500/20 transition-all cursor-pointer">
+              <button type="button" data-mode="royal"
+                class="three-mode-btn py-2 px-2 rounded-xl text-[11px] font-medium bg-burgundy-900/80 text-cream-100 hover:text-gold-300 border border-gold-500/20 transition-all cursor-pointer">
                 24K Gold
               </button>
-              <button type="button" data-mode="crystal" class="three-mode-btn py-2 px-2 rounded-xl text-[11px] font-medium bg-burgundy-900/80 text-cream-100 hover:text-gold-300 border border-gold-500/20 transition-all cursor-pointer">
+              <button type="button" data-mode="crystal"
+                class="three-mode-btn py-2 px-2 rounded-xl text-[11px] font-medium bg-burgundy-900/80 text-cream-100 hover:text-gold-300 border border-gold-500/20 transition-all cursor-pointer">
                 Laser Glow
               </button>
             </div>
             <p id="three-mode-caption" class="text-[11px] text-cream-200/75 mt-2.5 leading-snug">
-              Emblem 3D monogram "S" ganda perunggu &amp; daun Ginkgo mutiara emas. Tarik (drag) atau gerakkan kursor untuk memutar.
+              Emblem 3D monogram "S" ganda perunggu &amp; daun Ginkgo mutiara emas. Tarik (drag) atau gerakkan kursor
+              untuk memutar.
             </p>
           </div>
 
@@ -369,9 +442,9 @@
   ========================================================== -->
   <section id="tentang" class="py-20 lg:py-28 bg-cream-100 relative">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center reveal-up">
-        
+
         <!-- Left Editorial Story -->
         <div class="lg:col-span-6 space-y-5">
           <span class="text-xs font-semibold uppercase tracking-[0.25em] text-gold-700 block">
@@ -381,34 +454,44 @@
             Presisi Klinis dalam Balutan Kenyamanan Eksklusif
           </h2>
           <p class="text-burgundy-950/80 text-base leading-relaxed">
-            Setiap kulit memiliki cerita dan kebutuhan yang unik. Di <strong>Shasi Beauty Care</strong>, kami tidak percaya pada perawatan satu untuk semua. Tim dokter dan terapis bersertifikat kami memadukan analisis kulit mendalam dengan teknologi estetika terkini untuk hasil yang tampak alami dan tahan lama.
+            Setiap kulit memiliki cerita dan kebutuhan yang unik. Di <strong>Shasi Beauty Care</strong>, kami tidak
+            percaya pada perawatan satu untuk semua. Tim dokter dan terapis bersertifikat kami memadukan analisis kulit
+            mendalam dengan teknologi estetika terkini untuk hasil yang tampak alami dan tahan lama.
           </p>
 
           <!-- Interactive Pillar Checklist -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
             <div class="flex items-start gap-3 bg-cream-50 p-3.5 rounded-2xl border border-cream-300/80">
-              <div class="w-8 h-8 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 font-bold text-xs">01</div>
+              <div
+                class="w-8 h-8 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 font-bold text-xs">
+                01</div>
               <div>
                 <h4 class="font-semibold text-sm text-burgundy-950">Tim Ahli Bersertifikat</h4>
                 <p class="text-xs text-burgundy-800/75 mt-0.5">Prosedur diawasi tenaga medis berpengalaman.</p>
               </div>
             </div>
             <div class="flex items-start gap-3 bg-cream-50 p-3.5 rounded-2xl border border-cream-300/80">
-              <div class="w-8 h-8 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 font-bold text-xs">02</div>
+              <div
+                class="w-8 h-8 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 font-bold text-xs">
+                02</div>
               <div>
                 <h4 class="font-semibold text-sm text-burgundy-950">Teknologi Modern</h4>
                 <p class="text-xs text-burgundy-800/75 mt-0.5">Perangkat laser &amp; facial generasi terbaru.</p>
               </div>
             </div>
             <div class="flex items-start gap-3 bg-cream-50 p-3.5 rounded-2xl border border-cream-300/80">
-              <div class="w-8 h-8 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 font-bold text-xs">03</div>
+              <div
+                class="w-8 h-8 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 font-bold text-xs">
+                03</div>
               <div>
                 <h4 class="font-semibold text-sm text-burgundy-950">Rencana Personal</h4>
                 <p class="text-xs text-burgundy-800/75 mt-0.5">Disesuaikan jenis kulit &amp; target hasil Anda.</p>
               </div>
             </div>
             <div class="flex items-start gap-3 bg-cream-50 p-3.5 rounded-2xl border border-cream-300/80">
-              <div class="w-8 h-8 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 font-bold text-xs">04</div>
+              <div
+                class="w-8 h-8 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 font-bold text-xs">
+                04</div>
               <div>
                 <h4 class="font-semibold text-sm text-burgundy-950">Ruang Privat &amp; Higienis</h4>
                 <p class="text-xs text-burgundy-800/75 mt-0.5">Suasana tenang untuk relaksasi maksimal.</p>
@@ -422,7 +505,8 @@
           <div class="bg-cream-50 border border-cream-300 rounded-3xl p-5 sm:p-6 shadow-luxury">
             <div class="flex items-center justify-between mb-4">
               <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-gold-700">Simulasi Hasil Perawatan</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-gold-700">Simulasi Hasil
+                  Perawatan</span>
                 <h3 class="font-serif text-2xl font-semibold text-burgundy-900">Laser Rejuvenation &amp; Glow</h3>
               </div>
               <span class="text-xs text-burgundy-800/70 bg-cream-200 px-3 py-1 rounded-full font-medium">
@@ -431,34 +515,36 @@
             </div>
 
             <!-- Interactive Draggable Comparison Frame -->
-            <div id="ba-container" class="ba-slider-container relative w-full h-[310px] sm:h-[360px] rounded-2xl overflow-hidden border border-gold-500/30 cursor-ew-resize">
-              
+            <div id="ba-container"
+              class="ba-slider-container relative w-full h-[310px] sm:h-[360px] rounded-2xl overflow-hidden border border-gold-500/30 cursor-ew-resize">
+
               <!-- AFTER Layer (Full Width Base - Radiant Glowing Skin Texture SVG) -->
-              <div class="absolute inset-0 bg-gradient-to-br from-[#F7DFC8] via-[#EBC2A0] to-[#D49A74] flex flex-col justify-between p-5">
+              <div
+                class="absolute inset-0 bg-gradient-to-br from-[#F7DFC8] via-[#EBC2A0] to-[#D49A74] flex flex-col justify-between p-5">
                 <!-- Luminous Skin Cellular SVG Pattern -->
                 <svg class="absolute inset-0 w-full h-full opacity-55" viewBox="0 0 400 360" fill="none">
                   <defs>
                     <radialGradient id="glowSpot1" cx="35%" cy="35%" r="55%">
-                      <stop offset="0%" stop-color="#FFFDF9" stop-opacity="0.95"/>
-                      <stop offset="60%" stop-color="#F6D5B8" stop-opacity="0.4"/>
-                      <stop offset="100%" stop-color="#D49A74" stop-opacity="0"/>
+                      <stop offset="0%" stop-color="#FFFDF9" stop-opacity="0.95" />
+                      <stop offset="60%" stop-color="#F6D5B8" stop-opacity="0.4" />
+                      <stop offset="100%" stop-color="#D49A74" stop-opacity="0" />
                     </radialGradient>
                     <radialGradient id="glowSpot2" cx="72%" cy="62%" r="45%">
-                      <stop offset="0%" stop-color="#FFE9C7" stop-opacity="0.85"/>
-                      <stop offset="100%" stop-color="#D49A74" stop-opacity="0"/>
+                      <stop offset="0%" stop-color="#FFE9C7" stop-opacity="0.85" />
+                      <stop offset="100%" stop-color="#D49A74" stop-opacity="0" />
                     </radialGradient>
                   </defs>
-                  <rect width="400" height="360" fill="url(#glowSpot1)"/>
-                  <rect width="400" height="360" fill="url(#glowSpot2)"/>
+                  <rect width="400" height="360" fill="url(#glowSpot1)" />
+                  <rect width="400" height="360" fill="url(#glowSpot2)" />
                   <!-- Smooth Even Collagen Matrix Lines -->
-                  <path d="M20 90 Q 200 60 380 90" stroke="#FFF9EE" stroke-width="1.2" stroke-opacity="0.55"/>
-                  <path d="M20 150 Q 200 120 380 150" stroke="#FFF9EE" stroke-width="1.2" stroke-opacity="0.55"/>
-                  <path d="M20 210 Q 200 180 380 210" stroke="#FFF9EE" stroke-width="1.2" stroke-opacity="0.55"/>
-                  <path d="M20 270 Q 200 240 380 270" stroke="#FFF9EE" stroke-width="1.2" stroke-opacity="0.55"/>
+                  <path d="M20 90 Q 200 60 380 90" stroke="#FFF9EE" stroke-width="1.2" stroke-opacity="0.55" />
+                  <path d="M20 150 Q 200 120 380 150" stroke="#FFF9EE" stroke-width="1.2" stroke-opacity="0.55" />
+                  <path d="M20 210 Q 200 180 380 210" stroke="#FFF9EE" stroke-width="1.2" stroke-opacity="0.55" />
+                  <path d="M20 270 Q 200 240 380 270" stroke="#FFF9EE" stroke-width="1.2" stroke-opacity="0.55" />
                   <!-- Golden Sparkle Accents -->
-                  <circle cx="290" cy="110" r="3" fill="#FFFDF7"/>
-                  <circle cx="320" cy="165" r="2" fill="#FFFDF7"/>
-                  <circle cx="265" cy="215" r="2.5" fill="#FFFDF7"/>
+                  <circle cx="290" cy="110" r="3" fill="#FFFDF7" />
+                  <circle cx="320" cy="165" r="2" fill="#FFFDF7" />
+                  <circle cx="265" cy="215" r="2.5" fill="#FFFDF7" />
                 </svg>
 
                 <div class="relative z-10 flex justify-end">
@@ -467,25 +553,32 @@
                   </span>
                 </div>
 
-                <div class="relative z-10 bg-burgundy-950/75 backdrop-blur-md text-cream-50 p-3.5 rounded-xl max-w-[230px] ml-auto border border-gold-400/30">
+                <div
+                  class="relative z-10 bg-burgundy-950/75 backdrop-blur-md text-cream-50 p-3.5 rounded-xl max-w-[230px] ml-auto border border-gold-400/30">
                   <p class="text-xs font-bold text-gold-300">Tekstur Halus &amp; Cerah Merata</p>
-                  <p class="text-[11px] text-cream-200/85 mt-0.5">Pori tersamarkan, elastisitas kolagen meningkat +84%.</p>
+                  <p class="text-[11px] text-cream-200/85 mt-0.5">Pori tersamarkan, elastisitas kolagen meningkat +84%.
+                  </p>
                 </div>
               </div>
 
               <!-- BEFORE Layer (Clipped Overlay - Dull / Uneven Tone Simulation) -->
-              <div id="ba-before-layer" class="absolute inset-0 bg-gradient-to-br from-[#B58972] via-[#9C6F59] to-[#7D5340] flex flex-col justify-between p-5" style="clip-path: inset(0 50% 0 0);">
+              <div id="ba-before-layer"
+                class="absolute inset-0 bg-gradient-to-br from-[#B58972] via-[#9C6F59] to-[#7D5340] flex flex-col justify-between p-5"
+                style="clip-path: inset(0 50% 0 0);">
                 <!-- Dull / Uneven Spots SVG -->
                 <svg class="absolute inset-0 w-full h-full opacity-55" viewBox="0 0 400 360" fill="none">
-                  <circle cx="95" cy="120" r="26" fill="#5D3A2A" fill-opacity="0.35"/>
-                  <circle cx="145" cy="185" r="18" fill="#5D3A2A" fill-opacity="0.4"/>
-                  <circle cx="75" cy="225" r="22" fill="#5D3A2A" fill-opacity="0.32"/>
-                  <circle cx="170" cy="115" r="14" fill="#5D3A2A" fill-opacity="0.35"/>
-                  <circle cx="120" cy="255" r="16" fill="#5D3A2A" fill-opacity="0.3"/>
+                  <circle cx="95" cy="120" r="26" fill="#5D3A2A" fill-opacity="0.35" />
+                  <circle cx="145" cy="185" r="18" fill="#5D3A2A" fill-opacity="0.4" />
+                  <circle cx="75" cy="225" r="22" fill="#5D3A2A" fill-opacity="0.32" />
+                  <circle cx="170" cy="115" r="14" fill="#5D3A2A" fill-opacity="0.35" />
+                  <circle cx="120" cy="255" r="16" fill="#5D3A2A" fill-opacity="0.3" />
                   <!-- Irregular Dehydration Lines -->
-                  <path d="M15 100 L 90 112 L 165 96 L 230 115" stroke="#4A2B1D" stroke-width="1.2" stroke-opacity="0.45"/>
-                  <path d="M15 170 L 85 184 L 160 165 L 230 182" stroke="#4A2B1D" stroke-width="1.2" stroke-opacity="0.45"/>
-                  <path d="M15 240 L 95 252 L 175 235 L 230 248" stroke="#4A2B1D" stroke-width="1.2" stroke-opacity="0.45"/>
+                  <path d="M15 100 L 90 112 L 165 96 L 230 115" stroke="#4A2B1D" stroke-width="1.2"
+                    stroke-opacity="0.45" />
+                  <path d="M15 170 L 85 184 L 160 165 L 230 182" stroke="#4A2B1D" stroke-width="1.2"
+                    stroke-opacity="0.45" />
+                  <path d="M15 240 L 95 252 L 175 235 L 230 248" stroke="#4A2B1D" stroke-width="1.2"
+                    stroke-opacity="0.45" />
                 </svg>
 
                 <div class="relative z-10">
@@ -494,15 +587,20 @@
                   </span>
                 </div>
 
-                <div class="relative z-10 bg-burgundy-950/75 backdrop-blur-md text-cream-100 p-3.5 rounded-xl max-w-[220px] border border-cream-200/20">
+                <div
+                  class="relative z-10 bg-burgundy-950/75 backdrop-blur-md text-cream-100 p-3.5 rounded-xl max-w-[220px] border border-cream-200/20">
                   <p class="text-xs font-bold text-cream-100">Kusam &amp; Noda Hitam</p>
-                  <p class="text-[11px] text-cream-200/80 mt-0.5">Dehidrasi kulit, warna tidak merata, &amp; garis halus.</p>
+                  <p class="text-[11px] text-cream-200/80 mt-0.5">Dehidrasi kulit, warna tidak merata, &amp; garis
+                    halus.</p>
                 </div>
               </div>
 
               <!-- Vertical Divider Line & Drag Knob -->
-              <div id="ba-divider" class="absolute top-0 bottom-0 w-[2px] bg-gold-400 shadow-[0_0_15px_rgba(212,175,55,0.9)] pointer-events-none" style="left: 50%;">
-                <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-burgundy-900 border-2 border-gold-400 text-gold-300 flex items-center justify-center shadow-xl font-bold text-xs">
+              <div id="ba-divider"
+                class="absolute top-0 bottom-0 w-[2px] bg-gold-400 shadow-[0_0_15px_rgba(212,175,55,0.9)] pointer-events-none"
+                style="left: 50%;">
+                <div
+                  class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-burgundy-900 border-2 border-gold-400 text-gold-300 flex items-center justify-center shadow-xl font-bold text-xs">
                   ↔
                 </div>
               </div>
@@ -520,7 +618,7 @@
   ========================================================== -->
   <section id="layanan" class="py-20 lg:py-28 bg-cream-200/65 border-t border-cream-300/70">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      
+
       <!-- Header & Interactive Category Filter -->
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12 reveal-up">
         <div>
@@ -531,22 +629,27 @@
             Perawatan Estetika Premium
           </h2>
           <p class="text-burgundy-950/75 text-sm sm:text-base mt-2 max-w-xl">
-            Arahkan kursor pada kartu untuk melihat detail efek cahaya, filter kategori, dan pesan sesi Anda dalam satu klik.
+            Arahkan kursor pada kartu untuk melihat detail efek cahaya, filter kategori, dan pesan sesi Anda dalam satu
+            klik.
           </p>
         </div>
 
         <!-- Category Tabs -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="service-filters">
-          <button data-filter="all" class="filter-btn active px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-burgundy-800 text-cream-50 shadow-sm whitespace-nowrap cursor-pointer">
+          <button data-filter="all"
+            class="filter-btn active px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all bg-burgundy-800 text-cream-50 shadow-sm whitespace-nowrap cursor-pointer">
             Semua (6)
           </button>
-          <button data-filter="wajah" class="filter-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-cream-50 text-burgundy-900 hover:bg-burgundy-800/10 border border-cream-300 whitespace-nowrap cursor-pointer">
+          <button data-filter="wajah"
+            class="filter-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-cream-50 text-burgundy-900 hover:bg-burgundy-800/10 border border-cream-300 whitespace-nowrap cursor-pointer">
             Perawatan Wajah
           </button>
-          <button data-filter="laser" class="filter-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-cream-50 text-burgundy-900 hover:bg-burgundy-800/10 border border-cream-300 whitespace-nowrap cursor-pointer">
+          <button data-filter="laser"
+            class="filter-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-cream-50 text-burgundy-900 hover:bg-burgundy-800/10 border border-cream-300 whitespace-nowrap cursor-pointer">
             Laser &amp; Anti-Aging
           </button>
-          <button data-filter="tubuh" class="filter-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-cream-50 text-burgundy-900 hover:bg-burgundy-800/10 border border-cream-300 whitespace-nowrap cursor-pointer">
+          <button data-filter="tubuh"
+            class="filter-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-cream-50 text-burgundy-900 hover:bg-burgundy-800/10 border border-cream-300 whitespace-nowrap cursor-pointer">
             Body Contouring
           </button>
         </div>
@@ -565,9 +668,10 @@
   ========================================================== -->
   <section id="analisis-kulit" class="py-20 lg:py-28 bg-burgundy-mesh text-cream-100 relative overflow-hidden">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 reveal-up">
-      
+
       <div class="text-center max-w-2xl mx-auto mb-10">
-        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gold-500/15 border border-gold-400/35 text-gold-300 text-xs uppercase tracking-widest font-semibold mb-3">
+        <span
+          class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gold-500/15 border border-gold-400/35 text-gold-300 text-xs uppercase tracking-widest font-semibold mb-3">
           ✦ Konsultasi Interaktif ✦
         </span>
         <h2 class="font-serif text-3xl sm:text-5xl font-semibold text-cream-50">
@@ -580,7 +684,7 @@
 
       <!-- Interactive Quiz Card -->
       <div class="bg-burgundy-950/80 backdrop-blur-xl border border-gold-400/35 rounded-3xl p-6 sm:p-10 shadow-2xl">
-        
+
         <!-- Progress Stepper -->
         <div class="flex items-center justify-between mb-8 pb-4 border-b border-gold-500/20">
           <div class="flex items-center gap-3">
@@ -596,21 +700,28 @@
 
         <!-- STEP 1: Fokus Masalah Kulit -->
         <div id="quiz-step-1" class="space-y-4">
-          <h3 class="font-serif text-2xl sm:text-3xl text-gold-300">Apa keluhan atau target utama kulit Anda saat ini?</h3>
+          <h3 class="font-serif text-2xl sm:text-3xl text-gold-300">Apa keluhan atau target utama kulit Anda saat ini?
+          </h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-            <button type="button" onclick="selectQuizConcern('kusam')" class="quiz-option text-left p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 transition-all cursor-pointer group">
+            <button type="button" onclick="selectQuizConcern('kusam')"
+              class="quiz-option text-left p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 transition-all cursor-pointer group">
               <p class="font-semibold text-cream-50 group-hover:text-gold-300">Kulit Kusam &amp; Warna Tidak Merata</p>
-              <p class="text-xs text-cream-200/70 mt-1">Ingin wajah tampak lebih cerah, segar, dan bercahaya (glowing).</p>
+              <p class="text-xs text-cream-200/70 mt-1">Ingin wajah tampak lebih cerah, segar, dan bercahaya (glowing).
+              </p>
             </button>
-            <button type="button" onclick="selectQuizConcern('flek')" class="quiz-option text-left p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 transition-all cursor-pointer group">
-              <p class="font-semibold text-cream-50 group-hover:text-gold-300">Bekas Jerawat, Flek Hitam &amp; Pori Besar</p>
+            <button type="button" onclick="selectQuizConcern('flek')"
+              class="quiz-option text-left p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 transition-all cursor-pointer group">
+              <p class="font-semibold text-cream-50 group-hover:text-gold-300">Bekas Jerawat, Flek Hitam &amp; Pori
+                Besar</p>
               <p class="text-xs text-cream-200/70 mt-1">Membutuhkan peremajaan lapisan kulit lebih dalam.</p>
             </button>
-            <button type="button" onclick="selectQuizConcern('aging')" class="quiz-option text-left p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 transition-all cursor-pointer group">
+            <button type="button" onclick="selectQuizConcern('aging')"
+              class="quiz-option text-left p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 transition-all cursor-pointer group">
               <p class="font-semibold text-cream-50 group-hover:text-gold-300">Garis Halus &amp; Kulit Mulai Kendur</p>
               <p class="text-xs text-cream-200/70 mt-1">Ingin mengencangkan kontur wajah dan merangsang kolagen.</p>
             </button>
-            <button type="button" onclick="selectQuizConcern('body')" class="quiz-option text-left p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 transition-all cursor-pointer group">
+            <button type="button" onclick="selectQuizConcern('body')"
+              class="quiz-option text-left p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 transition-all cursor-pointer group">
               <p class="font-semibold text-cream-50 group-hover:text-gold-300">Pembentukan Kontur Tubuh</p>
               <p class="text-xs text-cream-200/70 mt-1">Mengencangkan area tubuh tertentu tanpa prosedur bedah.</p>
             </button>
@@ -619,17 +730,21 @@
 
         <!-- STEP 2: Jenis Kulit -->
         <div id="quiz-step-2" class="hidden space-y-4">
-          <h3 class="font-serif text-2xl sm:text-3xl text-gold-300">Bagaimana karakter jenis kulit Anda sehari-hari?</h3>
+          <h3 class="font-serif text-2xl sm:text-3xl text-gold-300">Bagaimana karakter jenis kulit Anda sehari-hari?
+          </h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
-            <button type="button" onclick="selectQuizSkinType('Normal / Kombinasi')" class="p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 text-left transition-all cursor-pointer">
+            <button type="button" onclick="selectQuizSkinType('Normal / Kombinasi')"
+              class="p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 text-left transition-all cursor-pointer">
               <p class="font-semibold text-cream-50">Normal / Kombinasi</p>
               <p class="text-xs text-cream-200/70 mt-1">Berminyak di area T-zone, normal di pipi.</p>
             </button>
-            <button type="button" onclick="selectQuizSkinType('Kering & Sensitif')" class="p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 text-left transition-all cursor-pointer">
+            <button type="button" onclick="selectQuizSkinType('Kering & Sensitif')"
+              class="p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 text-left transition-all cursor-pointer">
               <p class="font-semibold text-cream-50">Kering &amp; Sensitif</p>
               <p class="text-xs text-cream-200/70 mt-1">Mudah kemerahan atau terasa tertarik setelah cuci muka.</p>
             </button>
-            <button type="button" onclick="selectQuizSkinType('Berminyak / Berjerawat')" class="p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 text-left transition-all cursor-pointer">
+            <button type="button" onclick="selectQuizSkinType('Berminyak / Berjerawat')"
+              class="p-4 rounded-2xl bg-burgundy-900/70 hover:bg-burgundy-800 border border-gold-500/25 hover:border-gold-400 text-left transition-all cursor-pointer">
               <p class="font-semibold text-cream-50">Berminyak / Acne-Prone</p>
               <p class="text-xs text-cream-200/70 mt-1">Produksi sebum berlebih dan mudah muncul komedo.</p>
             </button>
@@ -638,7 +753,8 @@
 
         <!-- STEP 3: Personalized Result -->
         <div id="quiz-step-3" class="hidden">
-          <div class="bg-gradient-to-br from-burgundy-800 to-burgundy-900 border border-gold-400/50 rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div
+            class="bg-gradient-to-br from-burgundy-800 to-burgundy-900 border border-gold-400/50 rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div class="space-y-2 max-w-xl">
               <span class="px-3 py-1 rounded-full bg-gold-500/20 text-gold-300 text-xs font-semibold">
                 Rekomendasi Dokter Estetika • Kulit <span id="res-skin-type">Normal</span>
@@ -647,19 +763,23 @@
                 Perawatan Laser Rejuvenation
               </h3>
               <p id="res-treatment-desc" class="text-sm text-cream-200/85 leading-relaxed">
-                Kombinasi energi laser lembut dan serum nutrisi untuk mengangkat sel kulit mati, menyamarkan noda hitam, dan mencerahkan wajah secara merata.
+                Kombinasi energi laser lembut dan serum nutrisi untuk mengangkat sel kulit mati, menyamarkan noda hitam,
+                dan mencerahkan wajah secara merata.
               </p>
               <div class="pt-2 flex flex-wrap items-center gap-4 text-xs">
                 <span class="text-gold-300 font-semibold">⏱ Durasi: <strong id="res-duration">45 Menit</strong></span>
-                <span class="text-gold-300 font-semibold">💎 Estimasi: <strong id="res-price">Mulai Rp 650.000</strong></span>
+                <span class="text-gold-300 font-semibold">💎 Estimasi: <strong id="res-price">Mulai Rp
+                    650.000</strong></span>
               </div>
             </div>
 
             <div class="w-full md:w-auto flex flex-col gap-2.5 shrink-0">
-              <button id="res-book-btn" onclick="bookRecommendedTreatment()" class="magnetic-target px-6 py-3.5 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-burgundy-950 font-bold text-sm shadow-gold-glow cursor-pointer">
+              <button id="res-book-btn" onclick="bookRecommendedTreatment()"
+                class="magnetic-target px-6 py-3.5 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-burgundy-950 font-bold text-sm shadow-gold-glow cursor-pointer">
                 Reservasi Paket Ini →
               </button>
-              <button onclick="resetQuiz()" class="px-5 py-2.5 rounded-xl border border-gold-400/40 text-cream-100 text-xs hover:bg-burgundy-950 cursor-pointer">
+              <button onclick="resetQuiz()"
+                class="px-5 py-2.5 rounded-xl border border-gold-400/40 text-cream-100 text-xs hover:bg-burgundy-950 cursor-pointer">
                 Coba Analisis Lain
               </button>
             </div>
@@ -675,16 +795,20 @@
   ========================================================== -->
   <section id="promo" class="py-20 lg:py-24 bg-cream-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal-up">
-      
-      <div class="bg-burgundy-mesh text-cream-100 rounded-3xl p-6 sm:p-10 lg:p-12 shadow-luxury border border-gold-500/35">
+
+      <div
+        class="bg-burgundy-mesh text-cream-100 rounded-3xl p-6 sm:p-10 lg:p-12 shadow-luxury border border-gold-500/35">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          
+
           <!-- Left Visual Emblem -->
-          <div class="lg:col-span-4 flex flex-col items-center justify-center text-center bg-burgundy-950/75 border border-gold-500/30 rounded-2xl p-8">
-            <span class="px-3 py-1 rounded-full bg-red-600/90 text-white text-[11px] font-bold uppercase tracking-wider mb-4">
+          <div
+            class="lg:col-span-4 flex flex-col items-center justify-center text-center bg-burgundy-950/75 border border-gold-500/30 rounded-2xl p-8">
+            <span
+              class="px-3 py-1 rounded-full bg-red-600/90 text-white text-[11px] font-bold uppercase tracking-wider mb-4">
               Penawaran Spesial
             </span>
-            <div class="w-24 h-24 rounded-full bg-gradient-to-br from-gold-300 to-gold-600 text-burgundy-950 flex flex-col items-center justify-center shadow-gold-glow">
+            <div
+              class="w-24 h-24 rounded-full bg-gradient-to-br from-gold-300 to-gold-600 text-burgundy-950 flex flex-col items-center justify-center shadow-gold-glow">
               <span class="font-serif text-3xl font-bold leading-none">20%</span>
               <span class="text-[10px] font-extrabold uppercase tracking-wider mt-0.5">OFF</span>
             </div>
@@ -696,8 +820,8 @@
           <div class="lg:col-span-5 space-y-4">
             <div class="inline-flex items-center gap-2 text-xs text-gold-300 font-medium">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
               </svg>
               <span>Periode Promo: 1 – 30 November 2026</span>
             </div>
@@ -707,7 +831,8 @@
             </h2>
 
             <p class="text-cream-200/80 text-sm leading-relaxed">
-              Nikmati potongan harga langsung 20% untuk kunjungan pertama maupun member setia, lengkap dengan sesi konsultasi dokter estetika tanpa biaya tambahan.
+              Nikmati potongan harga langsung 20% untuk kunjungan pertama maupun member setia, lengkap dengan sesi
+              konsultasi dokter estetika tanpa biaya tambahan.
             </p>
 
             <!-- Live Countdown -->
@@ -715,19 +840,23 @@
               <p class="text-[11px] uppercase tracking-wider text-cream-200/60 mb-2">Berakhir dalam:</p>
               <div class="grid grid-cols-4 gap-2.5 max-w-xs">
                 <div class="bg-burgundy-950/90 border border-gold-500/25 rounded-xl py-2.5 text-center">
-                  <span id="cd-days" class="font-serif text-xl sm:text-2xl font-bold text-gold-400 block leading-none">06</span>
+                  <span id="cd-days"
+                    class="font-serif text-xl sm:text-2xl font-bold text-gold-400 block leading-none">06</span>
                   <span class="text-[10px] text-cream-200/70 uppercase">Hari</span>
                 </div>
                 <div class="bg-burgundy-950/90 border border-gold-500/25 rounded-xl py-2.5 text-center">
-                  <span id="cd-hours" class="font-serif text-xl sm:text-2xl font-bold text-gold-400 block leading-none">10</span>
+                  <span id="cd-hours"
+                    class="font-serif text-xl sm:text-2xl font-bold text-gold-400 block leading-none">10</span>
                   <span class="text-[10px] text-cream-200/70 uppercase">Jam</span>
                 </div>
                 <div class="bg-burgundy-950/90 border border-gold-500/25 rounded-xl py-2.5 text-center">
-                  <span id="cd-mins" class="font-serif text-xl sm:text-2xl font-bold text-gold-400 block leading-none">09</span>
+                  <span id="cd-mins"
+                    class="font-serif text-xl sm:text-2xl font-bold text-gold-400 block leading-none">09</span>
                   <span class="text-[10px] text-cream-200/70 uppercase">Menit</span>
                 </div>
                 <div class="bg-burgundy-950/90 border border-gold-500/25 rounded-xl py-2.5 text-center">
-                  <span id="cd-secs" class="font-serif text-xl sm:text-2xl font-bold text-gold-400 block leading-none">45</span>
+                  <span id="cd-secs"
+                    class="font-serif text-xl sm:text-2xl font-bold text-gold-400 block leading-none">45</span>
                   <span class="text-[10px] text-cream-200/70 uppercase">Detik</span>
                 </div>
               </div>
@@ -737,14 +866,18 @@
           <!-- Right Action Box -->
           <div class="lg:col-span-3 flex flex-col gap-3 bg-burgundy-950/55 border border-gold-500/25 rounded-2xl p-5">
             <label class="text-[11px] uppercase tracking-wider text-cream-200/70 text-center">Kode Voucher Promo</label>
-            <div class="flex items-center justify-between bg-burgundy-950 border border-dashed border-gold-400/60 rounded-xl px-4 py-2.5">
-              <span id="promo-code-text" class="font-mono font-bold text-gold-400 tracking-widest text-sm">SHASI20</span>
-              <button onclick="copyPromoCode()" class="text-xs font-semibold text-cream-100 hover:text-gold-300 underline cursor-pointer">
+            <div
+              class="flex items-center justify-between bg-burgundy-950 border border-dashed border-gold-400/60 rounded-xl px-4 py-2.5">
+              <span id="promo-code-text"
+                class="font-mono font-bold text-gold-400 tracking-widest text-sm">SHASI20</span>
+              <button onclick="copyPromoCode()"
+                class="text-xs font-semibold text-cream-100 hover:text-gold-300 underline cursor-pointer">
                 Salin
               </button>
             </div>
 
-            <button onclick="claimPromoAndBook('SHASI20')" class="magnetic-target mt-2 w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-burgundy-950 font-bold text-sm shadow-gold-glow transition-all cursor-pointer">
+            <button onclick="claimPromoAndBook('SHASI20')"
+              class="magnetic-target mt-2 w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-burgundy-950 font-bold text-sm shadow-gold-glow transition-all cursor-pointer">
               Klaim &amp; Buat Janji
             </button>
             <p class="text-[11px] text-center text-cream-200/60">
@@ -763,7 +896,7 @@
   ========================================================== -->
   <section id="testimoni" class="py-20 lg:py-24 bg-cream-200/50 border-t border-cream-300/70">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal-up">
-      
+
       <div class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
         <div>
           <span class="text-xs font-semibold uppercase tracking-[0.25em] text-gold-700 block mb-2">
@@ -777,8 +910,10 @@
           </p>
         </div>
 
-        <div class="inline-flex items-center gap-3.5 bg-cream-50 border border-cream-300 px-5 py-3.5 rounded-2xl shadow-sm self-start md:self-auto">
-          <div class="w-10 h-10 rounded-full bg-burgundy-800 text-gold-400 flex items-center justify-center font-bold text-sm">
+        <div
+          class="inline-flex items-center gap-3.5 bg-cream-50 border border-cream-300 px-5 py-3.5 rounded-2xl shadow-sm self-start md:self-auto">
+          <div
+            class="w-10 h-10 rounded-full bg-burgundy-800 text-gold-400 flex items-center justify-center font-bold text-sm">
             G
           </div>
           <div>
@@ -792,18 +927,24 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
-        <article class="spotlight-card bg-cream-50 border border-cream-300/90 rounded-3xl p-7 shadow-luxury flex flex-col justify-between">
+        <article
+          class="spotlight-card bg-cream-50 border border-cream-300/90 rounded-3xl p-7 shadow-luxury flex flex-col justify-between">
           <div class="relative z-10">
             <div class="flex items-center justify-between mb-5">
               <div class="flex text-gold-500 text-base tracking-wider">★★★★★</div>
-              <span class="px-3 py-1 rounded-full bg-burgundy-800/10 text-burgundy-800 text-[11px] font-semibold">Perawatan Wajah</span>
+              <span
+                class="px-3 py-1 rounded-full bg-burgundy-800/10 text-burgundy-800 text-[11px] font-semibold">Perawatan
+                Wajah</span>
             </div>
             <p class="text-burgundy-950/85 text-sm sm:text-base leading-relaxed italic">
-              "Hasil yang luar biasa! Stafnya profesional dan membuat saya merasa nyaman sepanjang proses perawatan. Wajah langsung terasa segar dan kenyal."
+              "Hasil yang luar biasa! Stafnya profesional dan membuat saya merasa nyaman sepanjang proses perawatan.
+              Wajah langsung terasa segar dan kenyal."
             </p>
           </div>
           <div class="relative z-10 mt-6 pt-5 border-t border-cream-200 flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-full bg-burgundy-800 text-gold-300 font-serif font-bold text-base flex items-center justify-center">AN</div>
+            <div
+              class="w-11 h-11 rounded-full bg-burgundy-800 text-gold-300 font-serif font-bold text-base flex items-center justify-center">
+              AN</div>
             <div>
               <h4 class="font-semibold text-sm text-burgundy-950">Anisa Nurhaliza</h4>
               <p class="text-xs text-burgundy-700/75">Klien Terverifikasi • Citra Indah</p>
@@ -811,18 +952,24 @@
           </div>
         </article>
 
-        <article class="spotlight-card bg-cream-50 border border-cream-300/90 rounded-3xl p-7 shadow-luxury flex flex-col justify-between">
+        <article
+          class="spotlight-card bg-cream-50 border border-cream-300/90 rounded-3xl p-7 shadow-luxury flex flex-col justify-between">
           <div class="relative z-10">
             <div class="flex items-center justify-between mb-5">
               <div class="flex text-gold-500 text-base tracking-wider">★★★★★</div>
-              <span class="px-3 py-1 rounded-full bg-burgundy-800/10 text-burgundy-800 text-[11px] font-semibold">Perawatan Laser</span>
+              <span
+                class="px-3 py-1 rounded-full bg-burgundy-800/10 text-burgundy-800 text-[11px] font-semibold">Perawatan
+                Laser</span>
             </div>
             <p class="text-burgundy-950/85 text-sm sm:text-base leading-relaxed italic">
-              "Sudah 2 tahun saya datang ke sini dan kualitas pelayanannya selalu excellent. Dokternya komunikatif dan hasilnya sangat memuaskan. Sangat direkomendasikan!"
+              "Sudah 2 tahun saya datang ke sini dan kualitas pelayanannya selalu excellent. Dokternya komunikatif dan
+              hasilnya sangat memuaskan. Sangat direkomendasikan!"
             </p>
           </div>
           <div class="relative z-10 mt-6 pt-5 border-t border-cream-200 flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-full bg-burgundy-800 text-gold-300 font-serif font-bold text-base flex items-center justify-center">DR</div>
+            <div
+              class="w-11 h-11 rounded-full bg-burgundy-800 text-gold-300 font-serif font-bold text-base flex items-center justify-center">
+              DR</div>
             <div>
               <h4 class="font-semibold text-sm text-burgundy-950">Dinda Rahmawati</h4>
               <p class="text-xs text-burgundy-700/75">Member Setia • Jonggol</p>
@@ -830,18 +977,23 @@
           </div>
         </article>
 
-        <article class="spotlight-card bg-cream-50 border border-cream-300/90 rounded-3xl p-7 shadow-luxury flex flex-col justify-between">
+        <article
+          class="spotlight-card bg-cream-50 border border-cream-300/90 rounded-3xl p-7 shadow-luxury flex flex-col justify-between">
           <div class="relative z-10">
             <div class="flex items-center justify-between mb-5">
               <div class="flex text-gold-500 text-base tracking-wider">★★★★★</div>
-              <span class="px-3 py-1 rounded-full bg-burgundy-800/10 text-burgundy-800 text-[11px] font-semibold">Solusi Anti-Penuaan</span>
+              <span class="px-3 py-1 rounded-full bg-burgundy-800/10 text-burgundy-800 text-[11px] font-semibold">Solusi
+                Anti-Penuaan</span>
             </div>
             <p class="text-burgundy-950/85 text-sm sm:text-base leading-relaxed italic">
-              "Klinik estetika terbaik di kota. Mereka benar-benar mengerti kebutuhan setiap klien dan memberikan hasil yang menakjubkan tanpa terasa berlebihan."
+              "Klinik estetika terbaik di kota. Mereka benar-benar mengerti kebutuhan setiap klien dan memberikan hasil
+              yang menakjubkan tanpa terasa berlebihan."
             </p>
           </div>
           <div class="relative z-10 mt-6 pt-5 border-t border-cream-200 flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-full bg-burgundy-800 text-gold-300 font-serif font-bold text-base flex items-center justify-center">MP</div>
+            <div
+              class="w-11 h-11 rounded-full bg-burgundy-800 text-gold-300 font-serif font-bold text-base flex items-center justify-center">
+              MP</div>
             <div>
               <h4 class="font-semibold text-sm text-burgundy-950">Maya Permatasari</h4>
               <p class="text-xs text-burgundy-700/75">Klien Terverifikasi • Cibubur</p>
@@ -858,7 +1010,7 @@
   ========================================================== -->
   <section id="kontak" class="py-20 lg:py-24 bg-cream-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal-up">
-      
+
       <div class="text-center max-w-2xl mx-auto mb-14">
         <span class="text-xs font-semibold uppercase tracking-[0.25em] text-gold-700 block mb-2">
           ✦ Hubungi Kami ✦
@@ -872,13 +1024,16 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-        
+
         <!-- Contact Cards -->
         <div class="lg:col-span-5 flex flex-col justify-between gap-4">
-          <a href="https://wa.me/6282123523139" target="_blank" rel="noopener noreferrer" class="bg-cream-50 hover:bg-white border border-cream-300 hover:border-gold-500 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-sm transition-all group">
-            <div class="w-12 h-12 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <a href="https://wa.me/6282123523139" target="_blank" rel="noopener noreferrer"
+            class="bg-cream-50 hover:bg-white border border-cream-300 hover:border-gold-500 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-sm transition-all group">
+            <div
+              class="w-12 h-12 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
               </svg>
             </div>
             <div>
@@ -887,12 +1042,14 @@
             </div>
           </a>
 
-          <a href="https://instagram.com/shasibeautycare" target="_blank" rel="noopener noreferrer" class="bg-cream-50 hover:bg-white border border-cream-300 hover:border-gold-500 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-sm transition-all group">
-            <div class="w-12 h-12 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <a href="https://instagram.com/shasibeautycare" target="_blank" rel="noopener noreferrer"
+            class="bg-cream-50 hover:bg-white border border-cream-300 hover:border-gold-500 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-sm transition-all group">
+            <div
+              class="w-12 h-12 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
-                <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/>
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
               </svg>
             </div>
             <div>
@@ -904,20 +1061,22 @@
           <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-sm">
             <div class="w-12 h-12 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
               </svg>
             </div>
             <div>
               <p class="text-xs font-semibold uppercase tracking-wider text-gold-700">TikTok &amp; Facebook</p>
-              <p class="text-sm font-bold text-burgundy-950 mt-0.5">@shasibeauty • shasi.beautycare.klinik.kecantikan</p>
+              <p class="text-sm font-bold text-burgundy-950 mt-0.5">@shasibeauty • shasi.beautycare.klinik.kecantikan
+              </p>
             </div>
           </div>
 
           <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-sm">
             <div class="w-12 h-12 rounded-xl bg-burgundy-800 text-gold-400 flex items-center justify-center shrink-0">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
               </svg>
             </div>
             <div>
@@ -928,24 +1087,26 @@
         </div>
 
         <!-- Map Card -->
-        <div class="lg:col-span-7 bg-cream-50 border border-cream-300 rounded-3xl overflow-hidden shadow-luxury flex flex-col">
+        <div
+          class="lg:col-span-7 bg-cream-50 border border-cream-300 rounded-3xl overflow-hidden shadow-luxury flex flex-col">
           <div class="relative flex-1 min-h-[280px] bg-burgundy-900">
-            <iframe 
-              title="Lokasi Klinik Shasi Beauty Care"
-              src="https://www.google.com/maps?q=Shasi+Beauty+Care+Citra+Indah+Jonggol+Bogor&output=embed" 
-              class="w-full h-full min-h-[300px] border-0"
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade">
+            <iframe title="Lokasi Klinik Shasi Beauty Care"
+              src="https://www.google.com/maps?q=Shasi+Beauty+Care+Citra+Indah+Jonggol+Bogor&output=embed"
+              class="w-full h-full min-h-[300px] border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
             </iframe>
           </div>
-          <div class="p-5 sm:p-6 bg-cream-50 border-t border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div
+            class="p-5 sm:p-6 bg-cream-50 border-t border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 class="font-serif text-xl font-bold text-burgundy-900">Shasi Beauty Care — Citra Indah City</h3>
               <p class="text-xs sm:text-sm text-burgundy-950/75 mt-1">
-                Bukit Gladiola, Jl. Citra Indah No. 15 Blok DA00, Sukamaju / Suka Damai, Kec. Jonggol, Kab. Bogor, Jawa Barat 16830
+                Bukit Gladiola, Jl. Citra Indah No. 15 Blok DA00, Sukamaju / Suka Damai, Kec. Jonggol, Kab. Bogor, Jawa
+                Barat 16830
               </p>
             </div>
-            <a href="https://maps.google.com/?q=Shasi+Beauty+Care+Citra+Indah+Jonggol+Bogor" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-burgundy-800 hover:bg-burgundy-700 text-cream-50 text-xs font-semibold transition-colors">
+            <a href="https://maps.google.com/?q=Shasi+Beauty+Care+Citra+Indah+Jonggol+Bogor" target="_blank"
+              rel="noopener noreferrer"
+              class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-burgundy-800 hover:bg-burgundy-700 text-cream-50 text-xs font-semibold transition-colors">
               Buka Google Maps
             </a>
           </div>
@@ -963,18 +1124,25 @@
       <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-gold-500/15">
         <div class="md:col-span-5">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-cream-50 border border-gold-500 flex items-center justify-center overflow-hidden">
+            <div
+              class="w-10 h-10 rounded-full bg-cream-50 border border-gold-500 flex items-center justify-center overflow-hidden">
               <svg class="w-7 h-7" viewBox="0 0 48 48" fill="none">
-                <path d="M16 41C19 32 23 24 28 18" stroke="#D4AF37" stroke-width="1.3" stroke-linecap="round"/>
-                <path d="M23 20C19 15 19 8 24 6C26 5 28 7 29 9C31 6 36 6 39 9C42 12 42 17 39 20C36 23 30 23 26 22" fill="#FAF3DC" stroke="#D4AF37" stroke-width="1.4" stroke-linejoin="round"/>
-                <path d="M24 19.5C24 16.8 21.2 15.5 18 15.5C14.8 15.5 12.5 17.2 12.5 19.8C12.5 22.8 16 23.5 19.2 24.5C22.4 25.5 24.5 27 24.5 30C24.5 32.8 21.8 34.5 18.2 34.5C14.8 34.5 12.5 33 12 31" stroke="#6E4726" stroke-width="2.3" stroke-linecap="round"/>
-                <path d="M28 24.5C28 21.8 25.2 20.5 22 20.5C18.8 20.5 16.5 22.2 16.5 24.8C16.5 27.8 20 28.5 23.2 29.5C26.4 30.5 28.5 32 28.5 35C28.5 37.8 25.8 39.5 22.2 39.5C18.8 39.5 16.5 38 16 36" stroke="#6E4726" stroke-width="2.3" stroke-linecap="round"/>
+                <path d="M16 41C19 32 23 24 28 18" stroke="#D4AF37" stroke-width="1.3" stroke-linecap="round" />
+                <path d="M23 20C19 15 19 8 24 6C26 5 28 7 29 9C31 6 36 6 39 9C42 12 42 17 39 20C36 23 30 23 26 22"
+                  fill="#FAF3DC" stroke="#D4AF37" stroke-width="1.4" stroke-linejoin="round" />
+                <path
+                  d="M24 19.5C24 16.8 21.2 15.5 18 15.5C14.8 15.5 12.5 17.2 12.5 19.8C12.5 22.8 16 23.5 19.2 24.5C22.4 25.5 24.5 27 24.5 30C24.5 32.8 21.8 34.5 18.2 34.5C14.8 34.5 12.5 33 12 31"
+                  stroke="#6E4726" stroke-width="2.3" stroke-linecap="round" />
+                <path
+                  d="M28 24.5C28 21.8 25.2 20.5 22 20.5C18.8 20.5 16.5 22.2 16.5 24.8C16.5 27.8 20 28.5 23.2 29.5C26.4 30.5 28.5 32 28.5 35C28.5 37.8 25.8 39.5 22.2 39.5C18.8 39.5 16.5 38 16 36"
+                  stroke="#6E4726" stroke-width="2.3" stroke-linecap="round" />
               </svg>
             </div>
             <span class="font-serif text-2xl font-semibold text-gold-400">Shasi Beauty Care</span>
           </div>
           <p class="text-sm text-cream-200/70 mt-4 leading-relaxed max-w-sm">
-            Mitra terpercaya Anda untuk perawatan estetika premium. Rasakan seni kecantikan bersama tim ahli kami yang bersertifikat.
+            Mitra terpercaya Anda untuk perawatan estetika premium. Rasakan seni kecantikan bersama tim ahli kami yang
+            bersertifikat.
           </p>
         </div>
 
@@ -1009,95 +1177,139 @@
   <!-- =========================================================
        INTERACTIVE BOOKING MODAL (SYNC-READY FOR DASHBOARD)
   ========================================================== -->
-  <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-burgundy-950/80 backdrop-blur-sm">
-    <div class="bg-cream-50 border border-gold-500/40 rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-      
-      <div class="bg-burgundy-900 text-cream-50 px-6 py-5 flex items-center justify-between border-b border-gold-500/30">
+  <div id="booking-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-burgundy-950/80 backdrop-blur-sm">
+    <div
+      class="bg-cream-50 border border-gold-500/40 rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+
+      <div
+        class="bg-burgundy-900 text-cream-50 px-6 py-5 flex items-center justify-between border-b border-gold-500/30">
         <div>
           <span class="text-[11px] uppercase tracking-widest text-gold-400 font-semibold">Reservasi Online</span>
           <h3 class="font-serif text-2xl font-semibold">Buat Janji Perawatan</h3>
         </div>
-        <button onclick="closeBookingModal()" aria-label="Tutup Modal" class="w-9 h-9 rounded-full bg-burgundy-800 hover:bg-burgundy-700 text-cream-100 flex items-center justify-center cursor-pointer">✕</button>
+        <button onclick="closeBookingModal()" aria-label="Tutup Modal"
+          class="w-9 h-9 rounded-full bg-burgundy-800 hover:bg-burgundy-700 text-cream-100 flex items-center justify-center cursor-pointer">✕</button>
       </div>
 
       <div class="p-6 overflow-y-auto space-y-5" id="booking-form-container">
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">1. Pilih Layanan Perawatan</label>
-          <select id="booking-service" class="w-full rounded-xl border border-cream-300 bg-white px-4 py-3 text-sm font-medium text-burgundy-950 focus:outline-none focus:border-burgundy-800">
-            <option value="Perawatan Wajah (Signature Facial) - Mulai Rp 350.000">Perawatan Wajah (Signature Facial) — Mulai Rp 350.000</option>
-            <option value="Perawatan Laser Rejuvenation - Mulai Rp 650.000">Perawatan Laser Rejuvenation — Mulai Rp 650.000</option>
-            <option value="Pembentukan Tubuh (Body Contouring) - Mulai Rp 550.000">Pembentukan Tubuh (Body Contouring) — Mulai Rp 550.000</option>
-            <option value="Solusi Anti-Penuaan & Lifting - Mulai Rp 750.000">Solusi Anti-Penuaan &amp; Lifting — Mulai Rp 750.000</option>
-            <option value="Perawatan Kulit Medical-Grade - Mulai Rp 400.000">Perawatan Kulit Medical-Grade — Mulai Rp 400.000</option>
-            <option value="Peningkatan Kecantikan & Glow Booster - Mulai Rp 480.000">Peningkatan Kecantikan &amp; Glow Booster — Mulai Rp 480.000</option>
+          <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">1. Pilih Layanan
+            Perawatan</label>
+          <select id="booking-service"
+            class="w-full rounded-xl border border-cream-300 bg-white px-4 py-3 text-sm font-medium text-burgundy-950 focus:outline-none focus:border-burgundy-800">
+            <option value="Perawatan Wajah (Signature Facial) - Mulai Rp 350.000">Perawatan Wajah (Signature Facial) —
+              Mulai Rp 350.000</option>
+            <option value="Perawatan Laser Rejuvenation - Mulai Rp 650.000">Perawatan Laser Rejuvenation — Mulai Rp
+              650.000</option>
+            <option value="Pembentukan Tubuh (Body Contouring) - Mulai Rp 550.000">Pembentukan Tubuh (Body Contouring) —
+              Mulai Rp 550.000</option>
+            <option value="Solusi Anti-Penuaan & Lifting - Mulai Rp 750.000">Solusi Anti-Penuaan &amp; Lifting — Mulai
+              Rp 750.000</option>
+            <option value="Perawatan Kulit Medical-Grade - Mulai Rp 400.000">Perawatan Kulit Medical-Grade — Mulai Rp
+              400.000</option>
+            <option value="Peningkatan Kecantikan & Glow Booster - Mulai Rp 480.000">Peningkatan Kecantikan &amp; Glow
+              Booster — Mulai Rp 480.000</option>
           </select>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">2. Tanggal Kunjungan</label>
-            <input type="date" id="booking-date" class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
+            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">2. Tanggal
+              Kunjungan</label>
+            <input type="date" id="booking-date"
+              class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
           </div>
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">3. Pilih Sesi Waktu</label>
+            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">3. Pilih Sesi
+              Waktu</label>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-time="10:00 WIB" class="time-slot-btn active py-2 rounded-xl text-xs font-semibold border border-burgundy-800 bg-burgundy-800 text-cream-50 cursor-pointer">10:00 WIB</button>
-              <button type="button" data-time="13:00 WIB" class="time-slot-btn py-2 rounded-xl text-xs font-semibold border border-cream-300 bg-white text-burgundy-900 hover:border-burgundy-800 cursor-pointer">13:00 WIB</button>
-              <button type="button" data-time="15:30 WIB" class="time-slot-btn py-2 rounded-xl text-xs font-semibold border border-cream-300 bg-white text-burgundy-900 hover:border-burgundy-800 cursor-pointer">15:30 WIB</button>
-              <button type="button" data-time="18:00 WIB" class="time-slot-btn py-2 rounded-xl text-xs font-semibold border border-cream-300 bg-white text-burgundy-900 hover:border-burgundy-800 cursor-pointer">18:00 WIB</button>
+              <button type="button" data-time="10:00 WIB"
+                class="time-slot-btn active py-2 rounded-xl text-xs font-semibold border border-burgundy-800 bg-burgundy-800 text-cream-50 cursor-pointer">10:00
+                WIB</button>
+              <button type="button" data-time="13:00 WIB"
+                class="time-slot-btn py-2 rounded-xl text-xs font-semibold border border-cream-300 bg-white text-burgundy-900 hover:border-burgundy-800 cursor-pointer">13:00
+                WIB</button>
+              <button type="button" data-time="15:30 WIB"
+                class="time-slot-btn py-2 rounded-xl text-xs font-semibold border border-cream-300 bg-white text-burgundy-900 hover:border-burgundy-800 cursor-pointer">15:30
+                WIB</button>
+              <button type="button" data-time="18:00 WIB"
+                class="time-slot-btn py-2 rounded-xl text-xs font-semibold border border-cream-300 bg-white text-burgundy-900 hover:border-burgundy-800 cursor-pointer">18:00
+                WIB</button>
             </div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">Nama Lengkap *</label>
-            <input type="text" id="booking-name" placeholder="Contoh: Rina Kartika" class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
+            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">Nama Lengkap
+              *</label>
+            <input type="text" id="booking-name" placeholder="Contoh: Rina Kartika"
+              class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
           </div>
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">Nomor WhatsApp *</label>
-            <input type="tel" id="booking-phone" placeholder="0812xxxxxxxx" class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
+            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">Nomor WhatsApp
+              *</label>
+            <input type="tel" id="booking-phone" placeholder="0812xxxxxxxx"
+              class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">Kode Promo (Opsional)</label>
-            <input type="text" id="booking-promo" placeholder="SHASI20" class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm font-mono uppercase text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
+            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">Kode Promo
+              (Opsional)</label>
+            <input type="text" id="booking-promo" placeholder="SHASI20"
+              class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm font-mono uppercase text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
           </div>
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">Catatan / Hasil Quiz</label>
-            <input type="text" id="booking-notes" placeholder="Kulit sensitif, flek, dll." class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
+            <label class="block text-xs font-bold uppercase tracking-wider text-burgundy-800 mb-1.5">Catatan / Hasil
+              Quiz</label>
+            <input type="text" id="booking-notes" placeholder="Kulit sensitif, flek, dll."
+              class="w-full rounded-xl border border-cream-300 bg-white px-4 py-2.5 text-sm text-burgundy-950 focus:outline-none focus:border-burgundy-800" />
           </div>
         </div>
 
-        <p id="booking-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-3.5 py-2.5 rounded-xl"></p>
+        <p id="booking-error"
+          class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-3.5 py-2.5 rounded-xl">
+        </p>
 
-        <button onclick="submitBooking()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-burgundy-800 to-burgundy-900 hover:from-burgundy-700 hover:to-burgundy-800 text-gold-300 font-bold text-sm shadow-lg transition-all cursor-pointer">
+        <button onclick="submitBooking()"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-burgundy-800 to-burgundy-900 hover:from-burgundy-700 hover:to-burgundy-800 text-gold-300 font-bold text-sm shadow-lg transition-all cursor-pointer">
           Konfirmasi Jadwal Reservasi
         </button>
       </div>
 
       <div id="booking-success-container" class="hidden p-6 sm:p-8 text-center space-y-5 overflow-y-auto">
-        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-2xl font-bold">✓</div>
+        <div
+          class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-2xl font-bold">
+          ✓</div>
         <div>
           <span class="text-xs font-bold uppercase tracking-widest text-gold-700">Tiket Reservasi Siap</span>
-          <h4 class="font-serif text-3xl font-semibold text-burgundy-900 mt-1">Terima Kasih, <span id="conf-name">Klien</span>!</h4>
-          <p class="text-sm text-burgundy-950/75 mt-1">Data janji temu ini siap disinkronkan ke Dashboard Klinik &amp; WhatsApp Admin.</p>
+          <h4 class="font-serif text-3xl font-semibold text-burgundy-900 mt-1">Terima Kasih, <span
+              id="conf-name">Klien</span>!</h4>
+          <p class="text-sm text-burgundy-950/75 mt-1">Data janji temu ini siap disinkronkan ke Dashboard Klinik &amp;
+            WhatsApp Admin.</p>
         </div>
 
         <div class="bg-cream-100 border border-cream-300 rounded-2xl p-4 text-left text-xs space-y-2">
-          <div class="flex justify-between"><span class="text-burgundy-800/70">ID Booking:</span> <strong id="conf-id" class="font-mono text-burgundy-950">SBC-2026-884</strong></div>
-          <div class="flex justify-between"><span class="text-burgundy-800/70">Layanan:</span> <strong id="conf-service" class="text-burgundy-950 text-right max-w-[65%]">-</strong></div>
-          <div class="flex justify-between"><span class="text-burgundy-800/70">Jadwal:</span> <strong id="conf-schedule" class="text-burgundy-950">-</strong></div>
-          <div class="flex justify-between"><span class="text-burgundy-800/70">Voucher:</span> <strong id="conf-promo" class="text-emerald-700">-</strong></div>
+          <div class="flex justify-between"><span class="text-burgundy-800/70">ID Booking:</span> <strong id="conf-id"
+              class="font-mono text-burgundy-950">SBC-2026-884</strong></div>
+          <div class="flex justify-between"><span class="text-burgundy-800/70">Layanan:</span> <strong id="conf-service"
+              class="text-burgundy-950 text-right max-w-[65%]">-</strong></div>
+          <div class="flex justify-between"><span class="text-burgundy-800/70">Jadwal:</span> <strong id="conf-schedule"
+              class="text-burgundy-950">-</strong></div>
+          <div class="flex justify-between"><span class="text-burgundy-800/70">Voucher:</span> <strong id="conf-promo"
+              class="text-emerald-700">-</strong></div>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3 pt-2">
-          <a id="conf-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-xs sm:text-sm transition-colors">
+          <a id="conf-wa-link" href="#" target="_blank" rel="noopener noreferrer"
+            class="flex-1 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-xs sm:text-sm transition-colors">
             Kirim Konfirmasi ke WhatsApp
           </a>
-          <button onclick="resetAndCloseBooking()" class="py-3 px-5 rounded-xl border border-cream-300 hover:bg-cream-200 text-burgundy-900 font-semibold text-xs sm:text-sm cursor-pointer">
+          <button onclick="resetAndCloseBooking()"
+            class="py-3 px-5 rounded-xl border border-cream-300 hover:bg-cream-200 text-burgundy-900 font-semibold text-xs sm:text-sm cursor-pointer">
             Selesai
           </button>
         </div>
@@ -1107,24 +1319,32 @@
   </div>
 
   <!-- Dashboard Preview Bridge Modal -->
-  <div id="dashboard-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-burgundy-950/80 backdrop-blur-sm">
+  <div id="dashboard-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-burgundy-950/80 backdrop-blur-sm">
     <div class="bg-cream-50 border border-gold-500/40 rounded-3xl w-full max-w-md p-6 sm:p-7 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <span class="px-3 py-1 rounded-full bg-burgundy-800 text-gold-300 text-[11px] font-semibold uppercase tracking-wider">Integrasi Tahap 2</span>
-        <button onclick="closeDashboardModal()" class="w-8 h-8 rounded-full bg-cream-200 text-burgundy-900 flex items-center justify-center cursor-pointer">✕</button>
+        <span
+          class="px-3 py-1 rounded-full bg-burgundy-800 text-gold-300 text-[11px] font-semibold uppercase tracking-wider">Integrasi
+          Tahap 2</span>
+        <button onclick="closeDashboardModal()"
+          class="w-8 h-8 rounded-full bg-cream-200 text-burgundy-900 flex items-center justify-center cursor-pointer">✕</button>
       </div>
       <h3 class="font-serif text-2xl font-bold text-burgundy-900">Portal Dashboard Klinik</h3>
       <p class="text-sm text-burgundy-950/80 leading-relaxed">
-        Setiap reservasi yang dibuat dari Landing Page ini menghasilkan payload terstruktur (ID Booking, Layanan, Jadwal, Kode Promo, &amp; Catatan Quiz Kulit) yang akan kita kelola di <strong>Halaman Dashboard</strong> berikutnya.
+        Setiap reservasi yang dibuat dari Landing Page ini menghasilkan payload terstruktur (ID Booking, Layanan,
+        Jadwal, Kode Promo, &amp; Catatan Quiz Kulit) yang akan kita kelola di <strong>Halaman Dashboard</strong>
+        berikutnya.
       </p>
-      <button onclick="closeDashboardModal()" class="w-full py-3 rounded-xl bg-burgundy-800 text-gold-300 font-semibold text-sm cursor-pointer">
+      <button onclick="closeDashboardModal()"
+        class="w-full py-3 rounded-xl bg-burgundy-800 text-gold-300 font-semibold text-sm cursor-pointer">
         Tutup &amp; Lanjut Eksplorasi
       </button>
     </div>
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-burgundy-950 text-cream-50 border border-gold-400/50 px-5 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-medium items-center gap-2.5">
+  <div id="toast"
+    class="fixed bottom-5 right-5 z-50 hidden bg-burgundy-950 text-cream-50 border border-gold-400/50 px-5 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-medium items-center gap-2.5">
     <span class="text-gold-400">✦</span>
     <span id="toast-message">Kode promo disalin!</span>
   </div>
@@ -2046,4 +2266,5 @@
     };
   </script>
 </body>
+
 </html>

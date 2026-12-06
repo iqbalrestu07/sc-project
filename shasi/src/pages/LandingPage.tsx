@@ -96,11 +96,11 @@ export default function LandingPage() {
       <main className={mode === "full3d" ? "relative z-10" : ""}>
         <HeroSection onOpenBooking={() => openBooking()} />
         <AboutSection />
-        <ServicesSection
-          onSelectService={(serviceId) => openBooking({ serviceId })}
-        />
         <SkinQuizSection
           onBookRecommendation={(prefill) => openBooking(prefill)}
+        />
+        <ServicesSection
+          onSelectService={(serviceId) => openBooking({ serviceId })}
         />
         <PromotionsSection
           onClaimPromo={(promoCode) => openBooking({ promoCode })}

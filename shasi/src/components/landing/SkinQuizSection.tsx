@@ -239,10 +239,9 @@ export function SkinQuizSection({ onBookRecommendation }: SkinQuizSectionProps) 
 
   const waResultUrl = result
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-        `Halo Shasi Beauty Care, saya baru menyelesaikan Analisis Kulit Cepat:\n• Rekomendasi: ${
-          result.recommended_service?.name || result.custom_headline
-        }\n• Kondisi: ${selectedLabels.join(", ")}\nSaya ingin konsultasi lebih lanjut.`
-      )}`
+      `Halo Shasi Beauty Care, saya baru menyelesaikan Analisis Kulit Cepat:\n• Rekomendasi: ${result.recommended_service?.name || result.custom_headline
+      }\n• Kondisi: ${selectedLabels.join(", ")}\nSaya ingin konsultasi lebih lanjut.`
+    )}`
     : buildWhatsAppUrl(contact?.whatsapp_number);
 
   return (
@@ -312,12 +311,6 @@ export function SkinQuizSection({ onBookRecommendation }: SkinQuizSectionProps) 
                 <p className="text-sm text-cream-200/85 leading-relaxed">{result.custom_reason}</p>
 
                 <div className="pt-2 flex flex-wrap items-center gap-4 text-xs">
-                  {result.recommended_service?.duration_minutes && (
-                    <span className="inline-flex items-center gap-1.5 text-gold-300 font-semibold">
-                      <Clock className="w-3.5 h-3.5" />
-                      Durasi: {result.recommended_service.duration_minutes} Menit
-                    </span>
-                  )}
                   {result.promo_code && (
                     <span className="px-2.5 py-1 rounded-lg bg-gold-500/20 border border-gold-400/40 text-gold-300 font-mono font-bold">
                       Voucher: {result.promo_code}
@@ -361,9 +354,8 @@ export function SkinQuizSection({ onBookRecommendation }: SkinQuizSectionProps) 
                   {currentQuestion.question_text}
                 </h3>
                 <div
-                  className={`grid grid-cols-1 ${
-                    currentQuestion.options.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"
-                  } gap-3.5 pt-2`}
+                  className={`grid grid-cols-1 ${currentQuestion.options.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"
+                    } gap-3.5 pt-2`}
                 >
                   {currentQuestion.options.map((opt) => (
                     <button
