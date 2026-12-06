@@ -114,3 +114,43 @@ Meskipun aplikasi frontend sudah menangani redirect dari `shasi-beauty.com/admin
      - Status code: `301` (Permanent)
 4. Klik **Deploy**.
 
+---
+
+## 7. Migrasi Frontend React ke Cloudflare Pages
+
+Arsitektur hybrid yang disarankan untuk VM Free Tier (`e2-micro` Americas):
+- **Frontend (`shasi-beauty.com`, `dashboard.shasi-beauty.com`)** → **Cloudflare Pages** (Edge CDN Jakarta/SG, gratis, bandwidth unlimited)
+- **Backend (`api.shasi-beauty.com`)** → **VM GCP** via **`tunnel-shasi`** (`backend` + `cloudflared`)
+
+### Langkah Setup
+
+1. **Tambah Subdomain API di Cloudflare Tunnel (`tunnel-shasi`)**:
+   - Buka **Cloudflare Zero Trust → Networks → Tunnels → `tunnel-shasi` → Public Hostnames**.
+   - Klik **Add a public hostname**:
+     - Subdomain: `api`, Domain: `shasi-beauty.com`
+     - Service: `HTTP` → `backend:8080`
+   - Di **Cloudflare Dashboard → Network**, pastikan **WebSockets** aktif (`ON`) agar `/api/omni/ws` berjalan lancar.
+2. **Deploy Frontend ke Cloudflare Pages**:
+   - Buka **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**.
+   - Pilih repository `sc-project`, lalu isi konfigurasi build:
+     - **Production branch**: `main`
+     - **Root directory**: `shasi`
+     - **Build command**: `npm run build`
+     - **Build output directory**: `dist`
+   - Tambahkan **Environment variables** (Production & Preview):
+     - `VITE_API_BASE_URL` = `https://api.shasi-beauty.com/api`
+     - `VITE_GTM_ID` = `GTM-WM6XJ42S`
+     - `VITE_LANDING_MODE` = `2d` (atau `hero3d`)
+   - Pastikan `shasi/public/_redirects` (`/* /index.html 200`) sudah ter-push ke GitHub.
+   - Klik **Save and Deploy**, lalu uji dulu lewat URL `*.pages.dev` sebelum memindahkan domain utama.
+3. **Pindahkan Custom Domain ke Cloudflare Pages**:
+   - Di project Cloudflare Pages → tab **Custom domains**, tambahkan:
+     - `shasi-beauty.com`
+     - `www.shasi-beauty.com` (opsional)
+     - `dashboard.shasi-beauty.com`
+   - Hapus `shasi-beauty.com` dan `dashboard.shasi-beauty.com` dari **Public Hostnames** di `tunnel-shasi` (sisakan `api.shasi-beauty.com` saja).
+   - Pastikan DNS CNAME untuk `shasi-beauty.com` & `dashboard.shasi-beauty.com` mengarah ke `<nama-project>.pages.dev` (Proxied).
+4. **Hemat RAM GCP setelah Cutover Berhasil**:
+   - Di `sc-pos-be/.env` pada VM GCP, set `BASE_URL=https://api.shasi-beauty.com`.
+   - Matikan container `frontend` di VM GCP (`sudo docker compose --profile cloudflare up -d backend cloudflared && sudo docker compose rm -s -f frontend`) dan opsional hapus job build `frontend` di `.github/workflows/deploy.yml`.
+
