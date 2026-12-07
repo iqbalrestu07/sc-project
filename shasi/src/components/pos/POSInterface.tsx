@@ -499,8 +499,10 @@ export function POSInterface({ initialTransactionId, initialPatientId }: POSInte
         setCompletedTransaction(null);
         return;
       } catch (err: any) {
-        console.warn("Bluetooth print error, fallback to browser print:", err);
-        toast.error(err.message || "Gagal mencetak Bluetooth. Menggunakan dialog print browser...");
+        console.warn("Bluetooth print error:", err);
+        toast.error(err.message || "Printer Bluetooth belum terhubung. Silakan pilih printer.");
+        setPrinterDialogOpen(true);
+        return;
       }
     }
 

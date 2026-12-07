@@ -198,9 +198,25 @@ Buka kembali modal pengaturan printer di POS, lalu ubah pilihan lebar kertas ant
 - Jika dibuka di browser laptop/PC biasa, sistem mendeteksi lingkungan Web dan mengarahkan ke dialog cetak browser standard (`window.print()`).
 
 ### Q: Mengapa saat pertama kali dibuka aplikasi meminta login kembali?
-Aplikasi tablet terhubung ke backend API produksi (`https://dashboard.shasi-beauty.com/api` atau `http://localhost:8080/api` tergantung konfigurasi). Kasir cukup login satu kali, dan token autentikasi akan tersimpan aman di `localStorage` tablet.
+Aplikasi tablet terhubung ke backend API produksi (`https://api.shasi-beauty.com/api` atau `http://localhost:8080/api` tergantung konfigurasi `.env`). Kasir cukup login satu kali, dan token autentikasi akan tersimpan aman di `localStorage` tablet.
+
+### Q: Error `Gradle 8.14.3 is incompatible with the Gradle JVM version 25` saat Gradle Sync?
+Android Studio secara default kadang memakai JDK 25 yang belum didukung Gradle 8.14.3:
+1. Tekan **`Ctrl + Alt + S`** di Android Studio untuk membuka **Settings**.
+2. Masuk ke **Build, Execution, Deployment > Build Tools > Gradle**.
+3. Ubah **Gradle JDK** menjadi **JDK 17** atau **JDK 21** (`jbr-17` / `jbr-21`).
+4. Klik **Apply > OK**, lalu klik **Try Again / Sync Project with Gradle Files**.
+
+### Q: Setelah ubah kode React (`shasi/src/`), kenapa tampilan di APK/Emulator tidak berubah?
+`npx cap sync android` hanya menyalin folder `dist/` ke `shasi/android/`, belum meng-compile ulang APK:
+1. Jalankan `cd shasi && npm run build && npx cap sync android`.
+2. Di Android Studio, klik **Run (▶)** untuk emulator atau **Build > Generate App Bundles or APKs > Generate APKs** untuk file APK.
+3. Jika masih muncul cache lama di perangkat/emulator, **uninstall** aplikasi Shasi POS terlebih dahulu lalu install ulang.
+
+### Q: Apakah APK otomatis membuka Dashboard (bukan Landing Page)?
+**Ya.** Fungsi `isDashboardDomain()` di `shasi/src/lib/domain.ts` otomatis mendeteksi `Capacitor.isNativePlatform()`, sehingga aplikasi Android langsung mengarah ke `/admin/login` → Dashboard.
 
 ---
 
-_Dokumentasi dibuat: 2026-11-03_
+_Dokumentasi dibuat: 2026-11-03 | Diperbarui: 2026-12-07_
 

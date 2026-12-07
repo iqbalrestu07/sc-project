@@ -106,7 +106,13 @@ export function PatientList({ patients, onEdit, onServe, isLoading }: PatientLis
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <div className="font-medium">{patient.full_name}</div>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/patients/${patient.id}`)}
+                          className="font-medium text-left hover:text-primary hover:underline cursor-pointer"
+                        >
+                          {patient.full_name}
+                        </button>
                         {patient.email && (
                           <div className="text-sm text-muted-foreground truncate max-w-[200px]">
                             {patient.email}

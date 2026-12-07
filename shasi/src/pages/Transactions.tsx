@@ -1,5 +1,7 @@
 import { useState, useMemo } from "react";
 import { PageHeader } from "@/components/layout";
+import { ThermalPrinterService } from "@/lib/printer/bluetoothPrinter";
+import { BluetoothPrinterDialog } from "@/components/pos/BluetoothPrinterDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -94,6 +96,7 @@ export default function Transactions() {
     search: debouncedSearch,
   });
   const { settings } = useClinicSettings();
+  const [showPrinterDialog, setShowPrinterDialog] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionWithRelations | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
@@ -166,9 +169,22 @@ export default function Transactions() {
     });
   };
 
-  const handlePrintInvoice = () => {
+  const handlePrintInvoice = async () => {
     if (!selectedTransaction) return;
     const tx = selectedTransaction;
+
+    if (ThermalPrinterService.isNative()) {
+      try {
+        toast.info("Mengirim struk ke printer Bluetooth...");
+        await ThermalPrinterService.printReceipt(tx, settings);
+        toast.success("Struk berhasil dicetak ke printer Bluetooth!");
+        return;
+      } catch (err: any) {
+        toast.error(err?.message || "Printer Bluetooth belum terhubung. Silakan pilih printer.");
+        setShowPrinterDialog(true);
+        return;
+      }
+    }
     
     // Use invoice settings, fallback to clinic info
     const headerTitle = settings?.invoice_header_title || settings?.clinic_name || "Klinik";
@@ -727,6 +743,11 @@ export default function Transactions() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <BluetoothPrinterDialog
+        open={showPrinterDialog}
+        onOpenChange={setShowPrinterDialog}
+      />
     </div>
   );
 }

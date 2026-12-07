@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
+import { toast } from "sonner";
+import { ThermalPrinterService } from "@/lib/printer/bluetoothPrinter";
+import { BluetoothPrinterDialog } from "@/components/pos/BluetoothPrinterDialog";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +33,7 @@ export function TransactionDetailDialog({
   const { settings } = useClinicSettings();
   const [transaction, setTransaction] = useState<TransactionWithRelations | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showPrinterDialog, setShowPrinterDialog] = useState(false);
 
   useEffect(() => {
     if (!open || !transactionId) {
@@ -48,12 +52,25 @@ export function TransactionDetailDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, transactionId]);
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (!transaction || !settings) return;
+    if (ThermalPrinterService.isNative()) {
+      try {
+        toast.info("Mengirim struk ke printer Bluetooth...");
+        await ThermalPrinterService.printReceipt(transaction, settings);
+        toast.success("Struk berhasil dicetak ke printer Bluetooth!");
+        return;
+      } catch (err: any) {
+        toast.error(err?.message || "Printer Bluetooth belum terhubung. Silakan pilih printer.");
+        setShowPrinterDialog(true);
+        return;
+      }
+    }
     printTransactionReceipt(transaction, settings);
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -190,6 +207,11 @@ export function TransactionDetailDialog({
         )}
       </DialogContent>
     </Dialog>
+    <BluetoothPrinterDialog
+      open={showPrinterDialog}
+      onOpenChange={setShowPrinterDialog}
+    />
+    </>
   );
 }
 
