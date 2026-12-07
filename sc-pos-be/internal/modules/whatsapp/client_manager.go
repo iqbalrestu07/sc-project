@@ -4,16 +4,18 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"net/http"
 	"sync"
+	"time"
 
 	_ "github.com/lib/pq"
 	"github.com/skip2/go-qrcode"
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
-	"time"
 )
 
 func init() {
@@ -50,8 +52,27 @@ func InitClientManager(dbDSN string) (*ClientManager, error) {
 			clients:   make(map[string]*whatsmeow.Client),
 			log:       waLog.Stdout("WhatsAppClient", "INFO", true),
 		}
+		refreshWAVersion(managerInstance.log)
 	})
 	return managerInstance, err
+}
+
+// refreshWAVersion fetches the latest WhatsApp Web client version to avoid 405 Client outdated errors.
+func refreshWAVersion(log waLog.Logger) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	latestVer, err := whatsmeow.GetLatestVersion(ctx, http.DefaultClient)
+	if err != nil {
+		if log != nil {
+			log.Warnf("Failed to fetch latest WhatsApp Web version: %v", err)
+		}
+		return
+	}
+	store.SetWAVersion(*latestVer)
+	if log != nil {
+		log.Infof("Updated WhatsApp Web client version to %s", latestVer.String())
+	}
 }
 
 // GetClientManager returns the singleton instance
@@ -104,22 +125,29 @@ func (cm *ClientManager) GetClient(jidStr string) (*whatsmeow.Client, error) {
 	}
 
 	newClient := whatsmeow.NewClient(device, cm.log)
-	
-	newClient.AddEventHandler(func(evt interface{}) {
+	cm.attachEventHandler(newClient)
+
+	err = newClient.Connect()
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect client: %w", err)
+	}
+
+	cm.clients[jidStr] = newClient
+	return newClient, nil
+}
+
+// attachEventHandler registers message and history-sync listeners on a WhatsApp client.
+func (cm *ClientManager) attachEventHandler(client *whatsmeow.Client) {
+	client.AddEventHandler(func(evt interface{}) {
 		switch v := evt.(type) {
 		case *events.Message:
-			if cm.OnMessage != nil {
-				// We need to look up orgID and deviceID for this jid
-				jidStr := newClient.Store.ID.ToNonAD().String()
-				
-				// Wait, doing this lookup asynchronously or passing it directly?
-				// Since we are in the handler, let's just pass the jidStr
-				// and let OnMessage handle it, OR we look it up here.
-				
+			if cm.OnMessage != nil && client.Store.ID != nil {
+				jidStr := client.Store.ID.ToNonAD().String()
+
 				content := ""
 				contentType := "text"
-				mediaURL := "" // WhatsApp doesn't provide mediaURL directly, usually you download it.
-				
+				mediaURL := ""
+
 				msg := v.Message
 				if msg.GetConversation() != "" {
 					content = msg.GetConversation()
@@ -141,29 +169,41 @@ func (cm *ClientManager) GetClient(jidStr string) (*whatsmeow.Client, error) {
 				if content == "" && contentType == "text" {
 					return // Ignore unsupported or empty messages
 				}
+				if v.Info.IsFromMe || v.Info.Chat.Server == types.BroadcastServer {
+					return // Skip outbound echoes and status broadcasts
+				}
 
-				sender := v.Info.Sender.ToNonAD().String()
+				chatJID := v.Info.Chat.ToNonAD().String()
 				pushName := v.Info.PushName
-				
-				// Call OnMessage with the device's JID (receiver) and sender info
-				cm.OnMessage(jidStr, sender, pushName, contentType, content, mediaURL, v.Info.Timestamp)
+
+				cm.OnMessage(jidStr, chatJID, pushName, contentType, content, mediaURL, v.Info.Timestamp)
 			}
-			
+
 		case *events.HistorySync:
-			if cm.OnHistorySync != nil {
-				jidStr := newClient.Store.ID.ToNonAD().String()
+			if cm.OnHistorySync != nil && client.Store.ID != nil {
+				jidStr := client.Store.ID.ToNonAD().String()
 				cm.OnHistorySync(jidStr, v)
 			}
 		}
 	})
+}
 
-	err = newClient.Connect()
+// ConnectAllDevices loads and connects all previously paired devices in the store.
+func (cm *ClientManager) ConnectAllDevices() {
+	devices, err := cm.container.GetAllDevices(context.Background())
 	if err != nil {
-		return nil, fmt.Errorf("failed to connect client: %w", err)
+		cm.log.Warnf("Failed to load stored WhatsApp devices: %v", err)
+		return
 	}
-
-	cm.clients[jidStr] = newClient
-	return newClient, nil
+	for _, d := range devices {
+		if d.ID == nil {
+			continue
+		}
+		jidStr := d.ID.ToNonAD().String()
+		if _, err := cm.GetClient(jidStr); err != nil {
+			cm.log.Warnf("Failed to auto-connect WhatsApp device %s: %v", jidStr, err)
+		}
+	}
 }
 
 // Disconnect removes the client from memory and disconnects it
@@ -180,8 +220,10 @@ func (cm *ClientManager) Disconnect(jidStr string) {
 // StartNewSession creates a new device in store and returns a channel to receive the QR code string (base64 PNG)
 // Once paired, the channel will close and the client will be connected.
 func (cm *ClientManager) StartNewSession(ctx context.Context, onPaired func(jid string)) (<-chan string, error) {
+	refreshWAVersion(cm.log)
 	device := cm.container.NewDevice()
 	client := whatsmeow.NewClient(device, cm.log)
+	cm.attachEventHandler(client)
 
 	if client.Store.ID != nil {
 		return nil, fmt.Errorf("device already has an ID")

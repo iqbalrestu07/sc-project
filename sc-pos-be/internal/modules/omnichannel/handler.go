@@ -52,16 +52,27 @@ func NewModule() *Handler {
 		cm.OnHistorySync = func(receiverJID string, evt *events.HistorySync) {
 			go func() {
 				waRepo := whatsapp.NewRepository()
-				device, err := waRepo.GetDeviceByJID(receiverJID)
+				var device *whatsapp.WhatsappDevice
+				var err error
+				for attempt := 0; attempt < 5; attempt++ {
+					device, err = waRepo.GetDeviceByJID(receiverJID)
+					if err == nil && device != nil {
+						break
+					}
+					time.Sleep(300 * time.Millisecond)
+				}
 				if err != nil || device == nil {
+					log.Printf("Omnichannel: HistorySync skipped, device not found for JID %s (err=%v)", receiverJID, err)
 					return
 				}
 
-				// Only process INITIAL_BOOTSTRAP or RECENT syncs to avoid overloading
-				if evt.Data.GetSyncType() != 0 && evt.Data.GetSyncType() != 1 {
+				// Process INITIAL_BOOTSTRAP (0), FULL (2), or RECENT (3) syncs
+				syncType := int32(evt.Data.GetSyncType())
+				if syncType != 0 && syncType != 2 && syncType != 3 {
 					return
 				}
 
+				savedCount := 0
 				for _, conv := range evt.Data.GetConversations() {
 					// We only care about normal chats, ignore broadcasts/status
 					if conv.GetID() == "" || conv.GetID() == "status@broadcast" {
@@ -119,7 +130,7 @@ func NewModule() *Handler {
 							timestamp = time.Unix(int64(webMsg.GetMessageTimestamp()), 0)
 						}
 
-						svc.HandleIncomingMessage(
+						if err := svc.HandleIncomingMessage(
 							device.OrganizationID,
 							"whatsapp",
 							device.ID,
@@ -129,13 +140,23 @@ func NewModule() *Handler {
 							content,
 							"",
 							timestamp,
-						)
+						); err != nil {
+							log.Printf("Omnichannel: HistorySync save error: %v", err)
+						} else {
+							savedCount++
+						}
 					}
 				}
 				
-				log.Printf("Omnichannel: HistorySync processed for device %s", receiverJID)
+				log.Printf("Omnichannel: HistorySync (type=%d) processed for device %s (%d messages saved)", syncType, receiverJID, savedCount)
+				if savedCount > 0 {
+					BroadcastMessage(device.OrganizationID, "new_message", nil)
+				}
 			}()
 		}
+
+		// Auto-connect existing paired devices so incoming messages & history sync work immediately on startup
+		go cm.ConnectAllDevices()
 	}
 
 	return &Handler{service: svc}
