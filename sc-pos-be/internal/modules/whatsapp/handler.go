@@ -3,6 +3,7 @@ package whatsapp
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -123,15 +124,30 @@ func (h *Handler) LoginQR(c *gin.Context) {
 
 	for {
 		select {
-		case qr, ok := <-qrChan:
+		case msg, ok := <-qrChan:
 			if !ok {
-				// Channel closed means either paired or timeout
-				// Let's send a success event
+				// Channel closed unexpectedly without explicit event
+				c.Writer.Write([]byte("event: error\ndata: WhatsApp QR session closed unexpectedly\n\n"))
+				c.Writer.Flush()
+				return
+			}
+			if msg == "success" {
 				c.Writer.Write([]byte("event: success\ndata: connected\n\n"))
 				c.Writer.Flush()
 				return
 			}
-			c.Writer.Write([]byte("event: qr\ndata: " + qr + "\n\n"))
+			if msg == "timeout" {
+				c.Writer.Write([]byte("event: timeout\ndata: timeout\n\n"))
+				c.Writer.Flush()
+				return
+			}
+			if strings.HasPrefix(msg, "error:") {
+				errMsg := strings.TrimPrefix(msg, "error:")
+				c.Writer.Write([]byte("event: error\ndata: " + errMsg + "\n\n"))
+				c.Writer.Flush()
+				return
+			}
+			c.Writer.Write([]byte("event: qr\ndata: " + msg + "\n\n"))
 			c.Writer.Flush()
 		case <-ctx.Done():
 			c.Writer.Write([]byte("event: timeout\ndata: timeout\n\n"))

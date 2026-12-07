@@ -201,6 +201,12 @@ func (cm *ClientManager) StartNewSession(ctx context.Context, onPaired func(jid 
 
 	go func() {
 		defer close(outChan)
+		send := func(val string) {
+			select {
+			case outChan <- val:
+			case <-ctx.Done():
+			}
+		}
 		for evt := range qrChan {
 			if evt.Event == "code" {
 				// Convert text QR to base64 PNG
@@ -210,7 +216,7 @@ func (cm *ClientManager) StartNewSession(ctx context.Context, onPaired func(jid 
 					continue
 				}
 				b64 := base64.StdEncoding.EncodeToString(png)
-				outChan <- "data:image/png;base64," + b64
+				send("data:image/png;base64," + b64)
 			} else if evt.Event == "success" {
 				// Pairing successful
 				cm.mu.Lock()
@@ -220,9 +226,22 @@ func (cm *ClientManager) StartNewSession(ctx context.Context, onPaired func(jid 
 				if onPaired != nil {
 					onPaired(jid)
 				}
+				send("success")
+				return
+			} else if evt.Event == "timeout" {
+				send("timeout")
+				return
+			} else if evt.Event == "error" {
+				msg := "WhatsApp connection error"
+				if evt.Error != nil {
+					msg = evt.Error.Error()
+				}
+				send("error:" + msg)
 				return
 			}
 		}
+		// qrChan closed without success/timeout/error (e.g. 405 Client outdated / websocket EOF)
+		send("error:WhatsApp connection closed before pairing (check server logs)")
 	}()
 
 	return outChan, nil

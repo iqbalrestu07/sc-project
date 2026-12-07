@@ -82,6 +82,11 @@ export function DeviceStatusTab() {
           } else if (ev.event === "timeout") {
             toast.error("QR Code timeout. Please try again.");
             stopQRStream();
+          } else if (ev.event === "error") {
+            const errMsg = ev.data || "Failed to connect to WhatsApp service.";
+            setConnectionError(errMsg);
+            toast.error(errMsg);
+            stopQRStream();
           }
         },
         onerror(err) {
