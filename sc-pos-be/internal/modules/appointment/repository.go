@@ -51,7 +51,7 @@ type PublicServiceSummary struct {
 	DurationMinutes *int    `json:"duration_minutes,omitempty"`
 }
 
-type PublicBookingRequest struct {
+type PublicQuickBookingRequest struct {
 	FullName      string `json:"full_name" binding:"required"`
 	Phone         string `json:"phone" binding:"required"`
 	ServiceID     string `json:"service_id" binding:"required"`
@@ -88,7 +88,7 @@ func (r *Repository) ListPublicServices(orgID string) ([]PublicServiceSummary, e
 	return list, rows.Err()
 }
 
-func (r *Repository) CreatePublicBooking(orgID string, req PublicBookingRequest) (*AppointmentWithRelations, error) {
+func (r *Repository) CreatePublicQuickBooking(orgID string, req PublicQuickBookingRequest) (*AppointmentWithRelations, error) {
 	scheduledAt, err := time.ParseInLocation("2006-01-02 15:04", req.ScheduledDate+" "+req.ScheduledTime, utils.JakartaLocation)
 	if err != nil {
 		return nil, fmt.Errorf("format tanggal atau jam tidak valid (YYYY-MM-DD & HH:MM)")

@@ -12,15 +12,9 @@ func RegisterPublicRoutes(router gin.IRouter) {
 	bookingLimiter := middleware.RateLimit(15, time.Minute)
 
 	router.GET("/public/landing-overview", handler.PublicLandingOverview)
+	router.GET("/public/services", handler.PublicServices)
 	router.GET("/public/appointments/available-slots", handler.PublicAvailableSlots)
 	router.POST("/public/appointments", bookingLimiter, handler.CreatePublicBooking)
-}
-
-func RegisterPublicRoutes(router gin.IRouter) {
-	handler := NewModule()
-
-	router.GET("/public/services", handler.PublicServices)
-	router.POST("/public/appointments", handler.PublicCreate)
 }
 
 func RegisterRoutes(router gin.IRouter, admin gin.HandlerFunc) {

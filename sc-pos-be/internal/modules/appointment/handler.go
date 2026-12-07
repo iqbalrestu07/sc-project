@@ -54,7 +54,7 @@ func (h *Handler) PublicCreate(c *gin.Context) {
 		return
 	}
 
-	var req PublicBookingRequest
+	var req PublicQuickBookingRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
 		return
@@ -66,7 +66,7 @@ func (h *Handler) PublicCreate(c *gin.Context) {
 		return
 	}
 
-	appt, err := h.service.CreatePublicBooking(org.ID, req)
+	appt, err := h.service.CreatePublicQuickBooking(org.ID, req)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
 		return

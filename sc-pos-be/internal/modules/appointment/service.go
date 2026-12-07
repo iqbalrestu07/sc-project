@@ -85,6 +85,8 @@ type Service interface {
 	GetPublicLandingOverview(orgID string) (*PublicLandingOverview, error)
 	GetAvailableSlots(orgID, dateStr, serviceID string) ([]AvailableSlotItem, error)
 	CreatePublicBooking(orgID string, req PublicBookingRequest) (*PublicBookingTicket, error)
+	ListPublicServices(orgID string) ([]PublicServiceSummary, error)
+	CreatePublicQuickBooking(orgID string, req PublicQuickBookingRequest) (*AppointmentWithRelations, error)
 }
 
 type service struct {
@@ -245,8 +247,8 @@ func (s *service) ListPublicServices(orgID string) ([]PublicServiceSummary, erro
 	return s.repo.ListPublicServices(orgID)
 }
 
-func (s *service) CreatePublicBooking(orgID string, req PublicBookingRequest) (*AppointmentWithRelations, error) {
-	return s.repo.CreatePublicBooking(orgID, req)
+func (s *service) CreatePublicQuickBooking(orgID string, req PublicQuickBookingRequest) (*AppointmentWithRelations, error) {
+	return s.repo.CreatePublicQuickBooking(orgID, req)
 }
 
 // UpdateStatus updates only the status field of an appointment.
